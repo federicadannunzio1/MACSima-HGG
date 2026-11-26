@@ -135,6 +135,6 @@ Same rows as `06_gating_deviations.tsv` (step 06). Implementation = gates from t
 | PodVim_neg | podoplanin-/vimentin- | rest > rest > rest | All the other CD45- CD31-/CD34- cells: podoplanin- and vimentin- (complement of the OR gate above), and cells with both markers QC-flagged |
 | Astrocyte | podoplanin-/vimentin- -> GFAP+/OLIG2- -> astrocytes | rest > rest > rest > GFAP+ | OLIG2 not in the panel: GFAP+ only (OLIG2- not checked: may include GFAP+ OLIG2+ tumor cells). GFAP- cells here (oligodendrocytes or other) are Unclassified_nonimmune |
 | thresholds | not specified (the lab gates by hand in its software) | automatic: two-component GMM per patient (P85 fallback) or negative population per ROI (`thresholds`) | Not yet validated against the lab's populations (F4a, F14) |
-| QC flags | not specified | a QC-flagged marker counts as negative in the tree and is NA in the T annotations | Marker not measurable in that ROI (constants.R QC_FLAGS) |
+| QC flags | not specified | a QC-flagged marker counts as negative in the tree and is NA in the T annotations | Marker not measurable in that ROI (config/qc_flags.yaml) |
 | T annotations | activated (HLA-DR+, Ki-67+ or both) for CD4 non-Tregs and CD8, alternative to exhausted | columns T_activated (HLA-DR+) and T_proliferating (Ki-67+) for every T label and NKT, independent of the label | Readouts that overlay the differentiation states |
 

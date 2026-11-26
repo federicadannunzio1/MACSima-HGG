@@ -6,7 +6,8 @@
 # Output: Seurat with normalized values in "data" layer.
 # =============================================================================
 
-source(file.path(getwd(), "code/utils/constants.R"))
+source(file.path(getwd(), "R/config.R"))
+cfg <- load_config()
 source(file.path(getwd(), "R/io.R"))
 source(file.path(getwd(), "R/markers.R"))
 source(file.path(getwd(), "code/utils/plot_utils.R"))
@@ -20,7 +21,7 @@ library(patchwork)
 
 message("=== Step 3: Arcsinh normalization ===")
 
-seurat_obj <- readRDS(rds_path("seurat_qc"))
+seurat_obj <- readRDS(rds_path(cfg, "seurat_qc"))
 
 mfi_raw    <- GetAssayData(seurat_obj, assay = "MFI", layer = "counts")
 markers    <- rownames(mfi_raw)
@@ -35,7 +36,7 @@ for (pat in patients) {
   cells_pat <- rownames(cell_meta)[cell_meta$patient_id == pat]
   mfi_pat   <- mfi_raw[, cells_pat, drop = FALSE]
   p50_matrix[, pat] <- apply(mfi_pat, 1, quantile,
-                              probs = PARAMS$cofactor_quantile, na.rm = TRUE)
+                              probs = cfg$params$cofactor_quantile, na.rm = TRUE)
 }
 
 # ── 2. Global cofactor = median of per-patient P50s ───────────────────────────
@@ -67,7 +68,7 @@ cof_df <- data.frame(
   stringsAsFactors = FALSE
 ) %>% arrange(desc(cofactor))
 
-write_tsv(cof_df, file.path(TAB_DIR, "03_arcsinh_cofactors.tsv"))
+write_tsv(cof_df, file.path(cfg$paths$tab, "03_arcsinh_cofactors.tsv"))
 
 # ── 6. Diagnostic plots ───────────────────────────────────────────────────────
 p_cof <- cof_df %>% head(30) %>%
@@ -96,7 +97,7 @@ plot_before_after <- function(marker) {
   ggplot(df, aes(x = value, color = patient)) +
     geom_density(linewidth = 0.7) +
     facet_wrap(~type, scales = "free_x") +
-    scale_color_manual(values = PATIENT_COLORS) +
+    scale_color_manual(values = cfg$colors$patient) +
     labs(title = marker, x = NULL, y = "Density", color = "Patient") +
     theme_hgg() +
     theme(legend.position = "bottom", legend.key.size = unit(0.3, "cm"))
@@ -105,13 +106,13 @@ plot_before_after <- function(marker) {
 norm_plots <- lapply(key_markers, plot_before_after)
 norm_panel <- wrap_plots(norm_plots, ncol = 2)
 
-save_plot(p_cof,      file.path(FIG_DIR, "qc", "03_cofactors.pdf"),           width = 8,  height = 7)
-save_plot(norm_panel,  file.path(FIG_DIR, "qc", "03_normalization_check.pdf"), width = 14, height = 3.5 * length(key_markers))
+save_plot(cfg, p_cof,      file.path(cfg$paths$fig, "qc", "03_cofactors.pdf"),           width = 8,  height = 7)
+save_plot(cfg, norm_panel,  file.path(cfg$paths$fig, "qc", "03_normalization_check.pdf"), width = 14, height = 3.5 * length(key_markers))
 
 # ── 7. ScaleData (centering for PCA) ─────────────────────────────────────────
 seurat_obj <- ScaleData(seurat_obj, assay = "MFI", features = markers, verbose = FALSE)
 message("ScaleData complete.")
 
 # ── 8. Save ──────────────────────────────────────────────────────────────────
-saveRDS(seurat_obj, rds_path("seurat_normalized"))
+saveRDS(seurat_obj, rds_path(cfg, "seurat_normalized"))
 message("\nStep 3 complete. Saved: output/data/03_seurat_normalized.rds")

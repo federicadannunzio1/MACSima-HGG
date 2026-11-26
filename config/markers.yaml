@@ -1,0 +1,18 @@
+# Marker names of the raw exports (step 00). Read by R/config.R (load_config(): cfg$markers).
+
+# Same protein, different raw names across MACSima batches. Applied after stripping the
+# "Biomarker Exp" suffix and after the generic clone removal; maps the cleaned name to the
+# canonical one. Not a synonym dictionary: it only fixes batch-level naming inconsistencies.
+raw_name_corrections:
+  "CD366_Isoform2": "TIM3"        # TIM-3: old batch "TIM_3", new batch "CD366_Isoform2"
+  "TIM_3": "TIM3"
+  "B7H3_CD276": "B7H3"            # B7-H3: old batch "B7H3_CD276", new batch "CD276_B7_H3"
+  "CD276_B7_H3": "B7H3"
+  "CD45_PD7_26": "CD45"           # CD45: some batches keep the clone after the generic cleanup
+  "CTLA_4_CTLA4_6864R": "CTLA_4"  # CTLA-4: catalogue suffix left after the cleanup
+  "ALK2_ACVR1": "ALK2_ACVR1"      # ALK2/ACVR1: backslash in the raw export
+  "siasilic_acid": "sialic_acid"  # sialic acid: typo in the MACSima export
+
+# Technical columns excluded from the biological analysis (regular expressions):
+# DAPI = nuclear stain repeated each cycle; IgG = isotype control (QC only).
+control_patterns: ["^DAPI", "^IgG$"]

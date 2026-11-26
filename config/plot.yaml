@@ -1,0 +1,55 @@
+# Colours of the figures (R/config.R: cfg$colors). Changing them changes only the figures.
+# Colours of the gating labels (step 06) are in config/gating_tree.yaml (labels).
+
+# One colour per patient (steps 02-08). A patient of data/sample_metadata.tsv without a colour
+# here gets one from a fallback palette, with a warning: add new patients here.
+patient:
+  N17_135: "#E41A1C"
+  N21_838: "#377EB8"
+  N21_898: "#4DAF4A"
+  N22_170: "#FF7F00"
+  N22_1043: "#984EA3"
+  N23_573: "#A65628"
+  N23_818: "#F781BF"
+  N24_1017: "#66C2A5"
+
+# Outcome groups (pfs_cutoff_months in config/pipeline.yaml).
+pfs_group:
+  responder: "#2166AC"
+  non_responder: "#B2182B"
+
+# Automatic cluster annotation of step 05 (labels of config/cluster_scoring.yaml). Not the same
+# set as the gating labels: Stromal and Other_immune exist only here.
+celltype_auto:
+  Tumor: "#E41A1C"
+  Endothelial: "#A65628"
+  Mesenchymal: "#FDBF6F"
+  Fibroblast: "#CAB2D6"
+  Stromal: "#D2B48C"
+  Unclassified_nonimmune: "#CCCCCC"
+  T_CD4_naive: "#DEEBF7"
+  T_CD4_CM: "#9ECAE1"
+  T_CD4_EM: "#4292C6"
+  T_CD4_TEMRA: "#2171B5"
+  T_CD4_exhausted: "#08306B"
+  T_CD4_other: "#6BAED6"
+  T_reg: "#9E9AC8"
+  T_CD8_naive: "#E5F5E0"
+  T_CD8_CM: "#A1D99B"
+  T_CD8_EM: "#41AB5D"
+  T_CD8_TEMRA: "#238B45"
+  T_CD8_exhausted: "#00441B"
+  T_CD8_other: "#74C476"
+  T_other: "#C6DBEF"
+  B_cell: "#FB9A99"
+  NKT: "#E78AC3"
+  NK_effector: "#FF7F00"
+  NK_immature: "#FDBF6F"
+  Neutrophil: "#F0E442"
+  Microglia: "#984EA3"
+  Monocyte: "#BC80BD"
+  TAM_M1: "#FFD92F"
+  TAM_M2: "#4DAF4A"
+  Macrophage_other: "#B2DF8A"
+  Other_immune: "#999999"
+  Unclassified: "#EEEEEE"

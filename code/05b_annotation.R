@@ -6,7 +6,8 @@
 #       This step is for visualization and biological interpretation of clusters.
 # =============================================================================
 
-source(file.path(getwd(), "code/utils/constants.R"))
+source(file.path(getwd(), "R/config.R"))
+cfg <- load_config()
 source(file.path(getwd(), "R/io.R"))
 source(file.path(getwd(), "R/markers.R"))
 source(file.path(getwd(), "code/utils/plot_utils.R"))
@@ -22,7 +23,7 @@ library(readr)
 
 message("=== Step 5b: Manual annotation (20 clusters) ===")
 
-seurat_obj <- readRDS(rds_path("seurat_clustered"))
+seurat_obj <- readRDS(rds_path(cfg, "seurat_clustered"))
 markers    <- rownames(seurat_obj)
 
 # ── 1. Manual annotation from heatmap ────────────────────────────────────────
@@ -109,20 +110,20 @@ for (ct in names(ct_counts)) {
 
 # ── 2. UMAP plots with manual annotation ─────────────────────────────────────
 p_umap_ct <- DimPlot(seurat_obj, reduction = "umap", group.by = "celltype",
-                     label = TRUE, label.size = 3.5, pt.size = PARAMS$point_size,
+                     label = TRUE, label.size = 3.5, pt.size = cfg$params$point_size,
                      repel = TRUE) +
   scale_color_manual(values = CELLTYPE_COLORS_MANUAL) +
   labs(title = "UMAP — Cell type (manual annotation)", color = "Cell type") +
   theme_hgg()
 
 p_umap_patient <- DimPlot(seurat_obj, reduction = "umap", group.by = "patient_id",
-                           pt.size = PARAMS$point_size) +
-  scale_color_manual(values = PATIENT_COLORS) +
+                           pt.size = cfg$params$point_size) +
+  scale_color_manual(values = cfg$colors$patient) +
   labs(title = "UMAP — Patient", color = "Patient") +
   theme_hgg()
 
-save_plot(p_umap_ct + p_umap_patient,
-          file.path(FIG_DIR, "clustering", "05b_umap_annotated.pdf"),
+save_plot(cfg, p_umap_ct + p_umap_patient,
+          file.path(cfg$paths$fig, "clustering", "05b_umap_annotated.pdf"),
           width = 16, height = 7)
 
 # ── 3. Patient composition per cluster (key diagnostic plot) ─────────────────
@@ -140,15 +141,15 @@ p_patient_per_cluster <- ggplot(comp_patient_cluster,
                                 aes(x = reorder(paste0(cluster, "\n", celltype), as.numeric(cluster)),
                                     y = frac, fill = patient_id)) +
   geom_col(color = "white", linewidth = 0.2) +
-  scale_fill_manual(values = PATIENT_COLORS) +
+  scale_fill_manual(values = cfg$colors$patient) +
   scale_y_continuous(labels = scales::percent) +
   labs(x = "Cluster (cell type)", y = "Fraction", fill = "Patient",
        title = "Patient composition per cluster — which patient drives each cluster?") +
   theme_hgg() +
   theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 8))
 
-save_plot(p_patient_per_cluster,
-          file.path(FIG_DIR, "clustering", "05b_patient_per_cluster.pdf"),
+save_plot(cfg, p_patient_per_cluster,
+          file.path(cfg$paths$fig, "clustering", "05b_patient_per_cluster.pdf"),
           width = 12, height = 6)
 
 # ── 4. Compositional analysis with correct annotation ─────────────────────────
@@ -167,8 +168,8 @@ p_comp <- ggplot(comp_df, aes(x = patient_id, y = fraction, fill = celltype)) +
        title = "TME composition per patient (blind to outcome)") +
   theme_hgg()
 
-save_plot(p_comp,
-          file.path(FIG_DIR, "clustering", "05b_composition_annotated.pdf"),
+save_plot(cfg, p_comp,
+          file.path(cfg$paths$fig, "clustering", "05b_composition_annotated.pdf"),
           width = 10, height = 6)
 
 # Heatmap: patient × cell type fraction
@@ -190,10 +191,10 @@ pheatmap(as.matrix(comp_wide),
          cluster_cols     = FALSE,
          clustering_method = "ward.D2",
          main   = "TME composition — patient x cell type fractions (blind to outcome)",
-         filename = file.path(FIG_DIR, "clustering", "05b_composition_heatmap.pdf"),
+         filename = file.path(cfg$paths$fig, "clustering", "05b_composition_heatmap.pdf"),
          width = 12, height = 5)
 
-write_tsv(comp_df, file.path(TAB_DIR, "05b_composition_annotated.tsv"))
+write_tsv(comp_df, file.path(cfg$paths$tab, "05b_composition_annotated.tsv"))
 
 # ── 5. Feature plots — corrected with proper scaling ─────────────────────────
 # Fix: use the arcsinh-normalized values from the "data" layer explicitly
@@ -211,7 +212,7 @@ feat_plots <- FeaturePlot(
   seurat_obj,
   features   = key_markers_seurat,
   reduction  = "umap",
-  pt.size    = PARAMS$point_size,
+  pt.size    = cfg$params$point_size,
   ncol       = 5,
   order      = TRUE,
   min.cutoff = "q5",    # clip bottom 5% → improves color dynamic range
@@ -221,8 +222,8 @@ feat_plots <- FeaturePlot(
   theme_hgg() &
   theme(legend.position = "right", plot.title = element_text(size = 9))
 
-save_plot(feat_plots,
-          file.path(FIG_DIR, "dimred", "05b_umap_features_corrected.pdf"),
+save_plot(cfg, feat_plots,
+          file.path(cfg$paths$fig, "dimred", "05b_umap_features_corrected.pdf"),
           width = 18, height = 3.5 * ceiling(length(key_markers_seurat) / 5))
 
 # ── 6. Heatmap with manual annotation labels ──────────────────────────────────
@@ -240,9 +241,9 @@ pheatmap(avg_expr[top_markers, ],
          fontsize_row      = 8,
          fontsize_col      = 9,
          main              = "Avg normalized MFI per cell type (z-scored)",
-         filename          = file.path(FIG_DIR, "clustering", "05b_celltype_heatmap.pdf"),
+         filename          = file.path(cfg$paths$fig, "clustering", "05b_celltype_heatmap.pdf"),
          width = 10, height = 11)
 
 # ── 7. Save annotated Seurat object ──────────────────────────────────────────
-saveRDS(seurat_obj, rds_path("seurat_annotated"))
+saveRDS(seurat_obj, rds_path(cfg, "seurat_annotated"))
 message("\nStep 5b complete. Saved: output/data/05b_seurat_annotated.rds")

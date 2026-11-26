@@ -1,6 +1,6 @@
 # Input metadata: schema
 
-Two tab-separated files in `data/` (ignored by git), read by `code/utils/constants.R`.
+Two tab-separated files in `data/` (ignored by git), read by `load_config()` in `R/config.R`.
 Synthetic examples with the same columns: `example/sample_metadata.tsv`,
 `example/clinical.tsv`.
 

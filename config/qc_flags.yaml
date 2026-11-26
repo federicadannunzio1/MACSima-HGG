@@ -1,0 +1,14 @@
+# Markers excluded per ROI by the collaborators' QC (steps 00-01; R/config.R: cfg$qc_flags).
+# Source: info/Normalization - Excluded markers .xlsx (Miltenyi normalization report).
+# The markers stay in the dataset; a flagged marker counts as negative in the gating tree and is
+# NA in the T annotations (config/gating_tree.yaml, general_deviations). Canonical names ("_").
+# ROIs not listed have no QC exclusion info (N21_838_R1-R3, N22_170_R1-R3, N23_818_R1).
+# Changing a list changes the results.
+N17_135_R1: ["FoxP3", "PAX5", "CD16", "CD133", "CD223"]
+N17_135_R2: ["H3_3G34V", "CIITA", "PAX5", "CD20_Cytoplasmic", "AN2"]
+N21_898_R1: ["H3_3G34R", "BCAN", "CD3", "Arginase_1", "CD34", "PAX5", "CD223", "BATF"]
+N22_1043_R1: ["CD133", "CXCL10", "CD209", "PAX5", "AN2", "HLA_DR_DP_DQ"]
+N23_573_R1: ["CCR7", "CD45", "HLA_ABC", "CD209", "PAX5", "CD274", "AN2", "Ki_67"]
+N23_573_R2: ["TIGIT", "IgG", "PAX5", "CD274", "CD20_Cytoplasmic", "CD4", "AN2"]
+N23_573_R3: ["CCR7", "B7H3", "H3_3G34V", "BCAN", "PAX5", "CD223", "CD15", "AN2"]
+N24_1017_R1: ["CD105", "CIITA", "IgG", "CD56"]

@@ -1,0 +1,25 @@
+# Marker sets used by step 05 to score each cluster for the automatic annotation (R/config.R:
+# cfg$cluster_scoring). The gating of cells (step 06) does not use them: it follows
+# config/gating_tree.yaml. This is an older summary of the gating diagram (it still has Stromal and
+# Other_immune) kept as it was, so that the 05 annotation and figures do not change.
+# gate = markers that score the cell type; measured = markers read but not scored. Canonical names.
+Endothelial:  {gate: ["CD31", "CD34"], measured: []}
+Tumor:        {gate: ["GFAP", "BCAN"], measured: ["H3_3G34V", "H3_3G34R", "EZHIP", "p53", "GD2", "MGMT", "HLA_ABC", "HLA_DR", "NKG2D", "CIITA"]}
+Mesenchymal:  {gate: ["Podoplanin", "Vimentin", "CD105"], measured: []}
+Fibroblast:   {gate: ["Podoplanin", "Vimentin"], measured: ["CD105"]}
+Stromal:      {gate: ["Vimentin"], measured: []}
+B_cell:       {gate: ["CD20_Cytoplasmic"], measured: []}
+NKT:          {gate: ["CD3", "CD56"], measured: ["NKG2D"]}
+T_reg:        {gate: ["CD3", "CD4", "FoxP3"], measured: ["CTLA_4"]}
+T_CD4_exh:    {gate: ["CD3", "CD4", "CD279", "TIM3", "CD223"], measured: []}
+T_CD4_diff:   {gate: ["CD3", "CD4", "CCR7", "CD45RA", "CD45RO"], measured: ["HLA_DR", "Ki_67"]}
+T_CD8_exh:    {gate: ["CD3", "CD8a", "CD279", "TIM3", "CD223"], measured: []}
+T_CD8_diff:   {gate: ["CD3", "CD8a", "CCR7", "CD45RA", "CD45RO"], measured: ["HLA_DR", "Ki_67"]}
+NK_effector:  {gate: ["CD56", "CD16"], measured: ["NKG2D", "TIGIT"]}
+NK_immature:  {gate: ["CD56"], measured: ["NKG2D", "TIGIT"]}
+Neutrophil:   {gate: ["CD15"], measured: []}
+Microglia:    {gate: ["P2Y12"], measured: ["TMEM119", "Arginase_1"]}
+Monocyte:     {gate: ["CD14"], measured: []}
+TAM_M1:       {gate: ["CD14", "CD68"], measured: ["CD80"]}
+TAM_M2:       {gate: ["CD14", "CD68", "CD163", "CD206"], measured: ["Arginase_1"]}
+Other_immune: {gate: ["CD45"], measured: []}

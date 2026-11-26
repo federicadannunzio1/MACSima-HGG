@@ -7,7 +7,8 @@
 # Output: dendrogram, biplot PCA, heatmap paziente x feature
 # =============================================================================
 
-source(file.path(getwd(), "code/utils/constants.R"))
+source(file.path(getwd(), "R/config.R"))
+cfg <- load_config()
 source(file.path(getwd(), "R/io.R"))
 source(file.path(getwd(), "R/markers.R"))
 source(file.path(getwd(), "code/utils/plot_utils.R"))
@@ -24,14 +25,14 @@ library(ggrepel)
 
 message("=== Step 7: Patient stratification (blind) ===")
 
-seurat_obj <- readRDS(rds_path("seurat_gated"))
+seurat_obj <- readRDS(rds_path(cfg, "seurat_gated"))
 
 # ── 1. Feature matrix paziente: composizione gating ──────────────────────────
-comp_gating <- read_tsv(file.path(TAB_DIR, "06_composition_gating.tsv"),
+comp_gating <- read_tsv(file.path(cfg$paths$tab, "06_composition_gating.tsv"),
                          show_col_types = FALSE) %>%
   mutate(celltype_gating = as.character(celltype_gating))
 
-comp_cluster <- read_tsv(file.path(TAB_DIR, "05b_composition_annotated.tsv"),
+comp_cluster <- read_tsv(file.path(cfg$paths$tab, "05b_composition_annotated.tsv"),
                           show_col_types = FALSE) %>%
   mutate(celltype = as.character(celltype))
 
@@ -67,7 +68,7 @@ pca_df <- as.data.frame(pca_res$x[, 1:min(3, ncol(pca_res$x))]) %>%
 p_pca <- ggplot(pca_df, aes(x = PC1, y = PC2, color = patient_id, label = patient_id)) +
   geom_point(size = 6) +
   geom_text_repel(size = 5, fontface = "bold", box.padding = 0.5) +
-  scale_color_manual(values = PATIENT_COLORS) +
+  scale_color_manual(values = cfg$colors$patient) +
   labs(
     title = "PCA — Profilo TME per paziente (gating, blind)",
     x = sprintf("PC1 (%s%% var)", var_exp[1]),
@@ -77,8 +78,8 @@ p_pca <- ggplot(pca_df, aes(x = PC1, y = PC2, color = patient_id, label = patien
   theme_hgg() +
   theme(legend.position = "none")
 
-save_plot(p_pca,
-          file.path(FIG_DIR, "stratification", "07_pca_patients_gating.pdf"),
+save_plot(cfg, p_pca,
+          file.path(cfg$paths$fig, "stratification", "07_pca_patients_gating.pdf"),
           width = 7, height = 6)
 
 # Loading plot: quali cell types guidano la separazione
@@ -96,15 +97,15 @@ p_load <- ggplot(loadings_df, aes(x = reorder(celltype, PC1), y = PC1, fill = PC
        x = "", y = "Loading PC1") +
   theme_hgg()
 
-save_plot(p_load,
-          file.path(FIG_DIR, "stratification", "07_pca_loadings.pdf"),
+save_plot(cfg, p_load,
+          file.path(cfg$paths$fig, "stratification", "07_pca_loadings.pdf"),
           width = 7, height = 6)
 
 # ── 3. Clustering gerarchico ─────────────────────────────────────────────────
 dist_mat   <- dist(feat_scaled, method = "euclidean")
 hclust_res <- hclust(dist_mat, method = "ward.D2")
 
-pdf(file.path(FIG_DIR, "stratification", "07_dendrogram_patients.pdf"),
+pdf(file.path(cfg$paths$fig, "stratification", "07_dendrogram_patients.pdf"),
     width = 7, height = 5)
 plot(hclust_res,
      main = "Clustering gerarchico pazienti — profilo TME gating (blind)",
@@ -138,7 +139,7 @@ pheatmap(as.matrix(feat_ordered),
          cluster_cols      = FALSE,
          clustering_method = "ward.D2",
          main = "Profilo TME per paziente — gating (blind to outcome)",
-         filename = file.path(FIG_DIR, "stratification", "07_heatmap_patients_gating.pdf"),
+         filename = file.path(cfg$paths$fig, "stratification", "07_heatmap_patients_gating.pdf"),
          width = 14, height = 5)
 
 # Heatmap clustering annotation (secondo approccio, convergenza dei metodi)
@@ -158,7 +159,7 @@ pheatmap(as.matrix(feat_cl_ordered),
          cluster_cols      = FALSE,
          clustering_method = "ward.D2",
          main = "Profilo TME per paziente — clustering manuale (blind to outcome)",
-         filename = file.path(FIG_DIR, "stratification", "07_heatmap_patients_clustering.pdf"),
+         filename = file.path(cfg$paths$fig, "stratification", "07_heatmap_patients_clustering.pdf"),
          width = 13, height = 5)
 
 # ── 5. Immune vs Tumor ratio per paziente (metrica riassuntiva chiave) ────────
@@ -206,8 +207,8 @@ p_immune_ratio <- ggplot(immune_summary,
        title = "Immune vs Tumor ratio per paziente (gating, blind)") +
   theme_hgg()
 
-save_plot(p_immune_ratio,
-          file.path(FIG_DIR, "stratification", "07_immune_tumor_ratio.pdf"),
+save_plot(cfg, p_immune_ratio,
+          file.path(cfg$paths$fig, "stratification", "07_immune_tumor_ratio.pdf"),
           width = 8, height = 5)
 
 # Salva tabella riassuntiva
@@ -215,7 +216,7 @@ immune_ratio_wide <- immune_summary %>%
   pivot_wider(names_from = compartment, values_from = fraction, values_fill = 0) %>%
   mutate(immune_tumor_ratio = Immune / (Tumor + 0.001))
 
-write_tsv(immune_ratio_wide, file.path(TAB_DIR, "07_immune_tumor_ratio.tsv"))
+write_tsv(immune_ratio_wide, file.path(cfg$paths$tab, "07_immune_tumor_ratio.tsv"))
 message("\nImmune/Tumor ratio per paziente:")
 print(as.data.frame(immune_ratio_wide[, c("patient_id", "Immune", "Tumor", "immune_tumor_ratio")]))
 

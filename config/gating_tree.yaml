@@ -87,7 +87,7 @@ thresholds:
     grid: 512
     range_quantiles: [0.005, 0.995]
 
-# QC flags (constants.R QC_FLAGS) make a marker negative in the flagged ROI.
+# QC flags (config/qc_flags.yaml) make a marker negative in the flagged ROI.
 # Column of 01_load_data.R: flag_<canonical marker name> = the feature name with
 # "-" written "_" (flag_CD223, flag_CD20_Cytoplasmic, flag_Ki_67).
 flags:
@@ -385,7 +385,7 @@ general_deviations:
   - item: QC flags
     diagram: "not specified"
     implementation: "a QC-flagged marker counts as negative in the tree and is NA in the T annotations"
-    reason: "Marker not measurable in that ROI (constants.R QC_FLAGS)"
+    reason: "Marker not measurable in that ROI (config/qc_flags.yaml)"
   - item: T annotations
     diagram: "activated (HLA-DR+, Ki-67+ or both) for CD4 non-Tregs and CD8, alternative to exhausted"
     implementation: "columns T_activated (HLA-DR+) and T_proliferating (Ki-67+) for every T label and NKT, independent of the label"
