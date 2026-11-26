@@ -12,7 +12,7 @@ cfg <- withCallingHandlers(load_config(root = getwd(), base_dir = base),
                            warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") })
 
 need <- c("paths", "samples", "csv_files", "pfs_cutoff_months", "signatures", "params", "clinical",
-          "markers", "qc_flags", "cluster_scoring", "colors", "figure_markers", "manual_annotation")
+          "markers", "qc_flags", "colors", "figure_markers", "manual_annotation")
 check(all(need %in% names(cfg)), "cfg has every section")
 check(identical(cfg$paths$rds, file.path(base, "output", "data")) && identical(cfg$paths$fig, file.path(base, "output", "figures")),
       "paths under base_dir")
@@ -23,8 +23,6 @@ check(identical(cfg$clinical$pfs_group, ifelse(cfg$clinical$pfs_months >= cfg$pf
 check(is.character(cfg$markers$raw_name_corrections) && !is.null(names(cfg$markers$raw_name_corrections)) &&
       identical(cfg$markers$control_patterns, c("^DAPI", "^IgG$")), "marker corrections (named) and control patterns")
 check(all(vapply(cfg$qc_flags, is.character, logical(1))) && !is.null(names(cfg$qc_flags)), "QC flags: ROI -> markers")
-check(all(vapply(cfg$cluster_scoring, function(r) is.character(r$gate) && length(r$gate) > 0, logical(1))) &&
-      is.null(cfg$cluster_scoring$Endothelial$measured), "cluster scoring: gate required, empty measured = NULL")
 ma <- cfg$manual_annotation
 check(all(ma$clusters %in% names(ma$labels)) && !anyDuplicated(names(ma$clusters)), "manual annotation: every cluster label has a colour")
 check(all(vapply(cfg$figure_markers, function(x) is.character(x) && length(x) > 0, logical(1))) &&
@@ -56,6 +54,8 @@ check(grepl("labels without a colour: Foo", e), "manual annotation: label withou
 # no script reads the old constants file
 src <- list.files(c("code", "R", "tests"), "\\.R$", recursive = TRUE, full.names = TRUE)
 check(!file.exists("code/utils/constants.R"), "code/utils/constants.R is gone")
+check(!any(grepl("celltype_auto|cluster_scoring", unlist(lapply(steps0 <- list.files("code", "\\.R$", full.names = TRUE), readLines)))),
+      "no automatic cluster annotation left in code/")
 check(!any(grepl("source\\(.*constants", unlist(lapply(setdiff(src, "tests/test_load_config.R"), readLines)))),
       "no script sources constants.R")
 steps <- list.files("code", "^0.*\\.R$", full.names = TRUE)

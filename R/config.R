@@ -10,9 +10,8 @@
 #   cfg$pfs_cutoff_months, cfg$signatures, cfg$params                            (config/pipeline.yaml)
 #   cfg$markers          raw_name_corrections, control_patterns                  (config/markers.yaml)
 #   cfg$qc_flags         markers excluded per ROI                                (config/qc_flags.yaml)
-#   cfg$cluster_scoring  marker sets of the 05 cluster annotation                (config/cluster_scoring.yaml)
 #   cfg$manual_annotation  clusters (cluster -> label), labels (order -> colour)   (config/manual_annotation.yaml)
-#   cfg$colors           patient, pfs_group, mgmt_status, celltype_auto          (config/plot.yaml)
+#   cfg$colors           patient, pfs_group, mgmt_status                         (config/plot.yaml)
 #   cfg$figure_markers   markers of the per-marker figures of 03, 04, 05b        (config/plot.yaml)
 
 # Reads config/pipeline.yaml and checks that the keys the code needs are there.
@@ -103,15 +102,8 @@ load_config <- function(root = getwd(), base_dir = Sys.getenv("HGG_BASE_DIR", un
   if (length(unknown) > 0) warning("qc_flags.yaml: ROIs not in sample_metadata.tsv: ", paste(unknown, collapse = ", "), immediate. = TRUE)
   cfg$qc_flags <- qc
 
-  # ── Cluster scoring of step 05 ──
-  cs <- read_config_yaml(conf("cluster_scoring.yaml"))
-  cfg$cluster_scoring <- lapply(cs, function(r) {
-    if (!length(r$gate)) stop("cluster_scoring.yaml: every cell type needs `gate`")
-    list(gate = as.character(r$gate), measured = if (length(r$measured)) as.character(unlist(r$measured)) else NULL)
-  })
-
   # ── Colours ──
-  pl <- read_config_yaml(conf("plot.yaml"), c("patient", "pfs_group", "mgmt_status", "celltype_auto", "figure_markers"))
+  pl <- read_config_yaml(conf("plot.yaml"), c("patient", "pfs_group", "mgmt_status", "figure_markers"))
   pat <- as_named_chr(pl$patient, "plot.yaml patient")
   new_pat <- setdiff(unique(cfg$samples$patient_id), names(pat))
   if (length(new_pat) > 0) {
@@ -120,8 +112,7 @@ load_config <- function(root = getwd(), base_dir = Sys.getenv("HGG_BASE_DIR", un
   }
   cfg$colors <- list(patient = pat,
                      pfs_group = as_named_chr(pl$pfs_group, "plot.yaml pfs_group"),
-                     mgmt_status = as_named_chr(pl$mgmt_status, "plot.yaml mgmt_status"),
-                     celltype_auto = as_named_chr(pl$celltype_auto, "plot.yaml celltype_auto"))
+                     mgmt_status = as_named_chr(pl$mgmt_status, "plot.yaml mgmt_status"))
   need_fm <- c("normalization_03", "umap_04", "umap_05b")
   if (length(setdiff(need_fm, names(pl$figure_markers))))
     stop("plot.yaml figure_markers: keys missing: ", paste(setdiff(need_fm, names(pl$figure_markers)), collapse = ", "))

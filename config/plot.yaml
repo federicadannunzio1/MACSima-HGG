@@ -24,42 +24,6 @@ mgmt_status:
   nicht_methyliert: "#B2182B"
   unknown: "#999999"
 
-# Automatic cluster annotation of step 05 (labels of config/cluster_scoring.yaml). Not the same
-# set as the gating labels: Stromal and Other_immune exist only here.
-celltype_auto:
-  Tumor: "#E41A1C"
-  Endothelial: "#A65628"
-  Mesenchymal: "#FDBF6F"
-  Fibroblast: "#CAB2D6"
-  Stromal: "#D2B48C"
-  Unclassified_nonimmune: "#CCCCCC"
-  T_CD4_naive: "#DEEBF7"
-  T_CD4_CM: "#9ECAE1"
-  T_CD4_EM: "#4292C6"
-  T_CD4_TEMRA: "#2171B5"
-  T_CD4_exhausted: "#08306B"
-  T_CD4_other: "#6BAED6"
-  T_reg: "#9E9AC8"
-  T_CD8_naive: "#E5F5E0"
-  T_CD8_CM: "#A1D99B"
-  T_CD8_EM: "#41AB5D"
-  T_CD8_TEMRA: "#238B45"
-  T_CD8_exhausted: "#00441B"
-  T_CD8_other: "#74C476"
-  T_other: "#C6DBEF"
-  B_cell: "#FB9A99"
-  NKT: "#E78AC3"
-  NK_effector: "#FF7F00"
-  NK_immature: "#FDBF6F"
-  Neutrophil: "#F0E442"
-  Microglia: "#984EA3"
-  Monocyte: "#BC80BD"
-  TAM_M1: "#FFD92F"
-  TAM_M2: "#4DAF4A"
-  Macrophage_other: "#B2DF8A"
-  Other_immune: "#999999"
-  Unclassified: "#EEEEEE"
-
 # Markers shown in the per-marker figures (canonical names, "_"; markers absent from the data are skipped).
 figure_markers:
   normalization_03: ["CD3", "CD45", "GFAP", "CD68", "CD274", "H3_3K27M"]   # 03_normalization_check.pdf
