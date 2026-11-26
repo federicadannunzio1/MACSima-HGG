@@ -14,6 +14,10 @@ check(identical(p$n_pcs, 25) && identical(p$louvain_resolutions, c(0.05, 0.1, 0.
       "params of steps 02-06 (same values and types as the former PARAMS list)")
 bad <- tempfile(fileext = ".yaml"); writeLines(c("pfs_cutoff_months: 6", "signatures:", "  m1: [CD80]"), bad)
 check(inherits(try(read_pipeline_config(bad), silent = TRUE), "try-error"), "incomplete config stops")
+y <- yaml::read_yaml("config/pipeline.yaml"); y$params$working_resolution <- 0.42
+bad2 <- tempfile(fileext = ".yaml"); yaml::write_yaml(y, bad2)
+check(grepl("working_resolution", tryCatch(read_pipeline_config(bad2), error = conditionMessage)), "working resolution outside louvain_resolutions stops")
+check(identical(cfg$params$working_resolution, 0.15) && identical(cfg$params$louvain_seed, 42), "working resolution and Louvain seed")
 # the code no longer hard-codes the signatures
 src <- unlist(lapply(c("code/07_patient_features.R", "code/07b_functional_scores.R"), readLines))
 check(!any(grepl('"CD163"|"TIGIT"|"NKG2D"|"HLA-ABC"', src)), "07/07b contain no hard-coded signature markers")

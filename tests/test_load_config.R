@@ -12,7 +12,7 @@ cfg <- withCallingHandlers(load_config(root = getwd(), base_dir = base),
                            warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") })
 
 need <- c("paths", "samples", "csv_files", "pfs_cutoff_months", "signatures", "params", "clinical",
-          "markers", "qc_flags", "cluster_scoring", "colors")
+          "markers", "qc_flags", "cluster_scoring", "colors", "figure_markers", "manual_annotation")
 check(all(need %in% names(cfg)), "cfg has every section")
 check(identical(cfg$paths$rds, file.path(base, "output", "data")) && identical(cfg$paths$fig, file.path(base, "output", "figures")),
       "paths under base_dir")
@@ -25,6 +25,11 @@ check(is.character(cfg$markers$raw_name_corrections) && !is.null(names(cfg$marke
 check(all(vapply(cfg$qc_flags, is.character, logical(1))) && !is.null(names(cfg$qc_flags)), "QC flags: ROI -> markers")
 check(all(vapply(cfg$cluster_scoring, function(r) is.character(r$gate) && length(r$gate) > 0, logical(1))) &&
       is.null(cfg$cluster_scoring$Endothelial$measured), "cluster scoring: gate required, empty measured = NULL")
+ma <- cfg$manual_annotation
+check(all(ma$clusters %in% names(ma$labels)) && !anyDuplicated(names(ma$clusters)), "manual annotation: every cluster label has a colour")
+check(all(vapply(cfg$figure_markers, function(x) is.character(x) && length(x) > 0, logical(1))) &&
+      !any(grepl("-", unlist(cfg$figure_markers), fixed = TRUE)), "figure markers: canonical names")
+check(all(c("methyliert", "nicht_methyliert", "unknown") %in% names(cfg$colors$mgmt_status)), "MGMT colours")
 # example patients (P01...) have no colour in config/plot.yaml: fallback palette, with a warning
 check(all(cfg$samples$patient_id %in% names(cfg$colors$patient)) && any(grepl("no colour for", warns)),
       "patients without a colour get the fallback palette and a warning")
@@ -41,7 +46,12 @@ e <- tryCatch(suppressWarnings(load_config(root = root2, base_dir = base)), erro
 check(grepl("Missing config file: .*qc_flags.yaml", e), "missing config file: clear error")
 writeLines("patient: {A: '#000000'}", file.path(root2, "config", "plot.yaml")); invisible(file.copy("config/qc_flags.yaml", file.path(root2, "config")))
 e <- tryCatch(suppressWarnings(load_config(root = root2, base_dir = base)), error = conditionMessage)
-check(grepl("keys missing: pfs_group, celltype_auto", e), "missing config key: clear error")
+check(grepl("keys missing: pfs_group, mgmt_status", e), "missing config key: clear error")
+
+writeLines(c("clusters: {'0': Tumor, '1': Foo}", "labels: {Tumor: '#000000'}"), file.path(root2, "config", "manual_annotation.yaml"))
+invisible(file.copy("config/plot.yaml", file.path(root2, "config"), overwrite = TRUE))
+e <- tryCatch(suppressWarnings(load_config(root = root2, base_dir = base)), error = conditionMessage)
+check(grepl("labels without a colour: Foo", e), "manual annotation: label without a colour stops")
 
 # no script reads the old constants file
 src <- list.files(c("code", "R", "tests"), "\\.R$", recursive = TRUE, full.names = TRUE)

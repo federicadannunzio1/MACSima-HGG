@@ -53,7 +53,7 @@ annot_row <- annot_row[rownames(feat_mat), , drop = FALSE]
 
 annot_colors <- list(
   pfs_group   = cfg$colors$pfs_group,
-  mgmt_status = c(methyliert = "#2166AC", nicht_methyliert = "#B2182B", unknown = "#999999")
+  mgmt_status = cfg$colors$mgmt_status
 )
 
 pheatmap(feat_mat,

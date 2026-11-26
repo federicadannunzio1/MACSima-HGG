@@ -19,7 +19,8 @@ the pipeline from the first step that uses it.
 | `config/qc_flags.yaml` | Markers excluded per ROI by the QC of the collaborators | `qc_flags` | 00, 01 (then 06 through the `flag_<marker>` columns) |
 | `config/gating_tree.yaml` | Gating tree, thresholds, label order and colours (read by `code/utils/gating_tree.R`, not by `load_config()`) | — | 06, 07, 07b |
 | `config/cluster_scoring.yaml` | Marker sets of the automatic cluster annotation (an older summary of the gating, kept as it was) | `cluster_scoring` | 05 |
-| `config/plot.yaml` | Colours of patients, outcome groups and automatic cluster labels | `colors` | 02–08 |
+| `config/manual_annotation.yaml` | Manual label of each cluster (with the markers behind it), label order and colours; written for the owner's clustering (20 clusters) | `manual_annotation` | 05b (then 07b) |
+| `config/plot.yaml` | Colours of patients, outcome groups, MGMT status and automatic cluster labels; markers of the per-marker figures | `colors`, `figure_markers` | 03–08 |
 
 New patients: add their rows to the two files of `data/` and a colour in `config/plot.yaml`
 (without one, a fallback palette is used and a warning printed); their QC exclusions go in
@@ -33,7 +34,7 @@ New patients: add their rows to the two files of `data/` and a colour in `config
 | 03 | `03_normalize.R` | `02_seurat_qc.rds` | `03_seurat_normalized.rds`; `03_arcsinh_cofactors.tsv`; `figures/qc/03_*.pdf` | arcsinh(MFI / cofactor), cofactor = median over patients of the per-patient P50 |
 | 04 | `04_dimred_harmony.R` | `03_seurat_normalized.rds` | `04_seurat_dimred.rds`; `figures/dimred/` | PCA, Harmony by patient, UMAP |
 | 05 | `05_clustering.R` | `04_seurat_dimred.rds` | `05_seurat_clustered.rds`; `05_composition_per_patient.tsv`; `figures/clustering/05_*.pdf` | Louvain at several resolutions, clustree, automatic labels |
-| 05b | `05b_annotation.R` (manual, run separately) | `05_seurat_clustered.rds` | `05b_seurat_annotated.rds`; `05b_composition_annotated.tsv`; `figures/clustering/05b_*.pdf` | Manual cluster labels (cluster IDs written in the script) |
+| 05b | `05b_annotation.R` (manual, run separately) | `05_seurat_clustered.rds` | `05b_seurat_annotated.rds`; `05b_composition_annotated.tsv`; `figures/clustering/05b_*.pdf` | Manual cluster labels from `config/manual_annotation.yaml`; warns if the cluster numbers of the data differ from those it was written for |
 | 06 | `06_gating.R` | `05_seurat_clustered.rds` | `06_seurat_gated.rds`, `06_mfi_gated.rds`; `06_gating_summary.tsv`, `06_composition_gating.tsv`, `06_gating_deviations.tsv`, `06_gating_thresholds.tsv`, `06_exhaustion_sensitivity.tsv`; `figures/qc/06_*.pdf`, `figures/clustering/06_*.pdf` | Per-patient two-component Gaussian mixture threshold per marker (P90 if the fit fails, P85 if more than 60% of cells are positive); gating tree of `info/gating strategy for the analysis.png`, one cell type per cell; T-cell activation (HLA-DR) and proliferation (Ki-67) as extra columns. Sensitivity of the exhaustion rule: % of CD8 and FoxP3- CD4 T cells with all, at least two or at least one of PD-1/TIM-3/LAG-3. `Mclust` starts from a random subset of cells: results change between runs unless a seed is set |
 | 07 | `07_patient_features.R` | `06_seurat_gated.rds` | `07_patient_features.rds`; `07_functional_scores.tsv`, `07_immune_tumor_ratio.tsv` | Patient-level cell-type fractions and functional scores |
 | 07b | `07b_functional_scores.R` (not in `run_pipeline.R`; run after 05b) | `06_seurat_gated.rds`, `05b_seurat_annotated.rds` (manual `celltype`, matched by cell ID) | `07b_functional_scores.tsv` | Earlier version of the functional scores |

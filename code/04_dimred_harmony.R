@@ -91,8 +91,7 @@ p_umap_sample <- DimPlot(seurat_obj, reduction = "umap", group.by = "sample_id",
   theme_hgg() + NoLegend()
 
 # ── 5. Feature plots ─────────────────────────────────────────────────────────
-key_markers <- c("CD3", "CD45", "GFAP", "CD68", "CD56", "CD274", "FoxP3", "CD8a")
-key_markers <- intersect(key_markers, markers)
+key_markers <- intersect(to_seurat_name(cfg$figure_markers$umap_04), markers)  # config/plot.yaml
 
 feat_plots <- FeaturePlot(
   seurat_obj, features = key_markers, reduction = "umap",

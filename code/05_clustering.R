@@ -46,23 +46,25 @@ seurat_obj <- FindNeighbors(
 )
 
 # ── 2. Louvain at multiple resolutions ───────────────────────────────────────
+# Metadata column of a resolution: 0.15 -> "louvain_res015"
+res_col <- function(res) sprintf("louvain_res%s", gsub("\\.", "", sprintf("%.2f", res)))
 message("Running Louvain clustering...")
 for (res in cfg$params$louvain_resolutions) {
   seurat_obj <- FindClusters(
     seurat_obj,
     resolution   = res,
     algorithm    = 1,
-    random.seed  = 42,
+    random.seed  = cfg$params$louvain_seed,
     verbose      = FALSE
   )
-  col_to <- sprintf("louvain_res%s", gsub("\\.", "", sprintf("%.2f", res)))
+  col_to <- res_col(res)
   seurat_obj@meta.data[[col_to]] <- seurat_obj@meta.data[["seurat_clusters"]]
   n_clust <- length(unique(seurat_obj@meta.data[[col_to]]))
   message(sprintf("  res=%.2f -> %d clusters  [col: %s]", res, n_clust, col_to))
 }
 
 # ── 3. Clustree ──────────────────────────────────────────────────────────────
-res_cols <- sprintf("louvain_res%s", gsub("\\.", "", sprintf("%.2f", cfg$params$louvain_resolutions)))
+res_cols <- res_col(cfg$params$louvain_resolutions)
 for (rc in res_cols) {
   seurat_obj@meta.data[[rc]] <- factor(seurat_obj@meta.data[[rc]])
 }
@@ -76,19 +78,19 @@ save_plot(cfg, p_clustree,
           width = 10, height = 8)
 
 # ── 4. Choose working resolution ─────────────────────────────────────────────
-# Default: res=0.15 (good balance for 8 patients, ~260k cells)
-# Inspect clustree to decide; can be changed in 05b
-WORKING_RES    <- "louvain_res015"
+# working_resolution in config/pipeline.yaml (0.15: good balance for 8 patients, ~260k cells).
+# Inspect clustree to decide; the 05b labels (config/manual_annotation.yaml) are written for it.
+WORKING_RES    <- res_col(cfg$params$working_resolution)
 seurat_obj$cluster <- seurat_obj@meta.data[[WORKING_RES]]
 Idents(seurat_obj) <- "cluster"
 
 n_clusters <- nlevels(seurat_obj$cluster)
-message(sprintf("Working resolution: 0.15 -> %d clusters", n_clusters))
+message(sprintf("Working resolution: %.2f -> %d clusters", cfg$params$working_resolution, n_clusters))
 
 # UMAP colored by cluster
 p_umap_clust <- DimPlot(seurat_obj, reduction = "umap", group.by = "cluster",
                          label = TRUE, label.size = 4, pt.size = cfg$params$point_size) +
-  labs(title = sprintf("UMAP - Louvain clusters (res=0.15, n=%d)", n_clusters), color = "Cluster") +
+  labs(title = sprintf("UMAP - Louvain clusters (res=%.2f, n=%d)", cfg$params$working_resolution, n_clusters), color = "Cluster") +
   theme_hgg()
 
 # All resolutions side by side

@@ -11,7 +11,9 @@
 #   cfg$markers          raw_name_corrections, control_patterns                  (config/markers.yaml)
 #   cfg$qc_flags         markers excluded per ROI                                (config/qc_flags.yaml)
 #   cfg$cluster_scoring  marker sets of the 05 cluster annotation                (config/cluster_scoring.yaml)
-#   cfg$colors           patient, pfs_group, celltype_auto                       (config/plot.yaml)
+#   cfg$manual_annotation  clusters (cluster -> label), labels (order -> colour)   (config/manual_annotation.yaml)
+#   cfg$colors           patient, pfs_group, mgmt_status, celltype_auto          (config/plot.yaml)
+#   cfg$figure_markers   markers of the per-marker figures of 03, 04, 05b        (config/plot.yaml)
 
 # Reads config/pipeline.yaml and checks that the keys the code needs are there.
 read_pipeline_config <- function(path = file.path(getwd(), "config", "pipeline.yaml")) {
@@ -23,11 +25,13 @@ read_pipeline_config <- function(path = file.path(getwd(), "config", "pipeline.y
   cfg$signatures <- lapply(cfg$signatures, as.character)
   # params of steps 02-06: numbers as double (as when they were written in R), resolutions as a vector
   need_par <- c("cofactor_quantile", "min_total_mfi_pct", "n_pcs", "harmony_group", "umap_neighbors",
-                "umap_mindist", "louvain_resolutions", "point_size", "dpi")
+                "umap_mindist", "louvain_resolutions", "working_resolution", "louvain_seed", "point_size", "dpi")
   miss <- setdiff(need_par, names(cfg$params))
   if (length(miss) > 0) stop("config/pipeline.yaml: params missing: ", paste(miss, collapse = ", "))
   cfg$params <- lapply(cfg$params[need_par], function(x) if (is.numeric(unlist(x))) as.numeric(unlist(x)) else as.character(x))
   stopifnot(length(cfg$params$harmony_group) == 1, all(lengths(cfg$params[setdiff(need_par, "louvain_resolutions")]) == 1))
+  if (!cfg$params$working_resolution %in% cfg$params$louvain_resolutions)
+    stop("config/pipeline.yaml: working_resolution must be one of louvain_resolutions")
   cfg
 }
 
@@ -96,7 +100,7 @@ load_config <- function(root = getwd(), base_dir = Sys.getenv("HGG_BASE_DIR", un
   qc <- read_config_yaml(conf("qc_flags.yaml"))
   if (!all(vapply(qc, is.character, logical(1)))) stop("qc_flags.yaml: each ROI needs a list of marker names")
   unknown <- setdiff(names(qc), cfg$samples$sample_id)
-  if (length(unknown) > 0) warning("qc_flags.yaml: ROIs not in sample_metadata.tsv: ", paste(unknown, collapse = ", "))
+  if (length(unknown) > 0) warning("qc_flags.yaml: ROIs not in sample_metadata.tsv: ", paste(unknown, collapse = ", "), immediate. = TRUE)
   cfg$qc_flags <- qc
 
   # ── Cluster scoring of step 05 ──
@@ -107,15 +111,28 @@ load_config <- function(root = getwd(), base_dir = Sys.getenv("HGG_BASE_DIR", un
   })
 
   # ── Colours ──
-  pl <- read_config_yaml(conf("plot.yaml"), c("patient", "pfs_group", "celltype_auto"))
+  pl <- read_config_yaml(conf("plot.yaml"), c("patient", "pfs_group", "mgmt_status", "celltype_auto", "figure_markers"))
   pat <- as_named_chr(pl$patient, "plot.yaml patient")
   new_pat <- setdiff(unique(cfg$samples$patient_id), names(pat))
   if (length(new_pat) > 0) {
-    warning("plot.yaml: no colour for ", paste(new_pat, collapse = ", "), ": fallback palette used")
+    warning("plot.yaml: no colour for ", paste(new_pat, collapse = ", "), ": fallback palette used", immediate. = TRUE)
     pat <- c(pat, setNames(grDevices::hcl.colors(length(new_pat), "Dark 3"), new_pat))
   }
   cfg$colors <- list(patient = pat,
                      pfs_group = as_named_chr(pl$pfs_group, "plot.yaml pfs_group"),
+                     mgmt_status = as_named_chr(pl$mgmt_status, "plot.yaml mgmt_status"),
                      celltype_auto = as_named_chr(pl$celltype_auto, "plot.yaml celltype_auto"))
+  need_fm <- c("normalization_03", "umap_04", "umap_05b")
+  if (length(setdiff(need_fm, names(pl$figure_markers))))
+    stop("plot.yaml figure_markers: keys missing: ", paste(setdiff(need_fm, names(pl$figure_markers)), collapse = ", "))
+  cfg$figure_markers <- lapply(pl$figure_markers[need_fm], as.character)
+
+  # ── Manual cluster annotation of step 05b ──
+  ma <- read_config_yaml(conf("manual_annotation.yaml"), c("clusters", "labels"))
+  ma <- list(clusters = as_named_chr(ma$clusters, "manual_annotation.yaml clusters"),
+             labels   = as_named_chr(ma$labels, "manual_annotation.yaml labels"))
+  bad <- setdiff(ma$clusters, names(ma$labels))
+  if (length(bad) > 0) stop("manual_annotation.yaml: labels without a colour: ", paste(bad, collapse = ", "))
+  cfg$manual_annotation <- ma
   cfg
 }

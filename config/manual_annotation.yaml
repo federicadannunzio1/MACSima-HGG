@@ -1,0 +1,42 @@
+# Manual labels of the clusters (step 05b; R/config.R: cfg$manual_annotation). Written by reading
+# 05_cluster_heatmap.pdf of one clustering: Louvain resolution 0.15, 20 clusters, 262k cells (the
+# owner's 05_seurat_clustered.rds). Cluster numbers are only meaningful for that clustering: if
+# step 05 is re-run and gives other clusters, the labels must be written again (05b warns when
+# the cluster numbers differ). Step 07b reads these labels; step 06 does not.
+
+# Cluster -> label, with the markers that justified it.
+clusters:
+  "0": Tumor            # GFAP+, Vimentin+, CD44+ (largest cluster)
+  "1": Tumor            # moderate mixed expression
+  "2": TAM_M2           # CD163++, CD68++, TMEM119+, CD73+
+  "3": Tumor            # moderate expression, no strong immune signature
+  "4": Tumor            # moderate, CD44+
+  "5": Tumor_G34        # GD2++++, p53+++, H3-3G34V+++, EZHIP+++, Vimentin++
+  "6": T_CD8            # CD8a++++, CD57++, CD45RO++, Ki-67++, CCR7+
+  "7": Tumor            # moderate tumour markers
+  "8": T_exhausted      # CD3+++, CD45+++, PD-1+++, TIM3+++, FoxP3+, BATF+, CD4+
+  "9": Tumor            # NKG2D+, B7H3+, low immune
+  "10": Endothelial     # CD105++ (endoglin)
+  "11": Unclassified    # very low expression
+  "12": Tumor           # moderate, near the myeloid branch
+  "13": Tumor           # low expression
+  "14": Tumor_inflamed  # BCAN+, CD80+
+  "15": DC_activated    # CD80++, HLA-DR++, CD45RA+, GATA3+
+  "16": Tumor           # low expression
+  "17": Microglia       # CD206+++, CD163++, CD68++, TMEM119++, CD73+
+  "18": Stromal         # Podoplanin+, low immune
+  "19": Unclassified    # very low expression
+
+# Labels in plotting order, with their colours.
+labels:
+  Tumor: "#E41A1C"
+  Tumor_G34: "#FF6666"
+  Tumor_inflamed: "#FDAE61"
+  T_CD8: "#377EB8"
+  T_exhausted: "#1B3A6B"
+  TAM_M2: "#4DAF4A"
+  Microglia: "#984EA3"
+  DC_activated: "#FF7F00"
+  Endothelial: "#A65628"
+  Stromal: "#B3B3B3"
+  Unclassified: "#999999"

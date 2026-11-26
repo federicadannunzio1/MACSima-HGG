@@ -18,6 +18,12 @@ pfs_group:
   responder: "#2166AC"
   non_responder: "#B2182B"
 
+# MGMT promoter status (values of data/clinical.tsv, column mgmt_status; step 08 heatmap).
+mgmt_status:
+  methyliert: "#2166AC"
+  nicht_methyliert: "#B2182B"
+  unknown: "#999999"
+
 # Automatic cluster annotation of step 05 (labels of config/cluster_scoring.yaml). Not the same
 # set as the gating labels: Stromal and Other_immune exist only here.
 celltype_auto:
@@ -53,3 +59,10 @@ celltype_auto:
   Macrophage_other: "#B2DF8A"
   Other_immune: "#999999"
   Unclassified: "#EEEEEE"
+
+# Markers shown in the per-marker figures (canonical names, "_"; markers absent from the data are skipped).
+figure_markers:
+  normalization_03: ["CD3", "CD45", "GFAP", "CD68", "CD274", "H3_3K27M"]   # 03_normalization_check.pdf
+  umap_04: ["CD3", "CD45", "GFAP", "CD68", "CD56", "CD274", "FoxP3", "CD8a"]   # 04_umap_features.pdf
+  umap_05b: ["CD3", "CD8a", "CD4", "CD45", "CD279", "TIM3", "FoxP3", "GFAP", "GD2", "H3_3G34V",
+             "CD68", "CD163", "CD206", "TMEM119", "CD80", "HLA_DR", "CD105", "Podoplanin", "CD274", "B7H3"]   # 05b_umap_features_corrected.pdf

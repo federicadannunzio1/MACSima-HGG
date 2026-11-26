@@ -4,29 +4,29 @@
 
 GATE_KEYS <- c("pos", "neg", "any", "rest")
 
-# Read the gating tree and check that it is well formed. Stops on any error.
+# Read the gating tree (config/gating_tree.yaml; `gt` below, not the pipeline `cfg`) and check that it is well formed. Stops on any error.
 read_gating_tree <- function(path = file.path(getwd(), "config/gating_tree.yaml")) {
-  cfg   <- yaml::read_yaml(path)
-  nodes <- gating_nodes(cfg)
+  gt    <- yaml::read_yaml(path)
+  nodes <- gating_nodes(gt)
   errs  <- character()
   if (anyDuplicated(nodes$id)) errs <- c(errs, paste("duplicated node id:", nodes$id[duplicated(nodes$id)]))
   gate_markers <- unique(unlist(strsplit(nodes$markers[nodes$markers != ""], ",")))
-  miss <- setdiff(gate_markers, names(cfg$markers))
+  miss <- setdiff(gate_markers, names(gt$markers))
   if (length(miss)) errs <- c(errs, paste("gate marker not in `markers`:", miss))
-  ann_markers <- vapply(cfg$annotations, `[[`, "", "marker")
-  miss <- setdiff(ann_markers, names(cfg$markers))
+  ann_markers <- vapply(gt$annotations, `[[`, "", "marker")
+  miss <- setdiff(ann_markers, names(gt$markers))
   if (length(miss)) errs <- c(errs, paste("annotation marker not in `markers`:", miss))
-  labs <- c(cfg$default_label, unique(nodes$label[!is.na(nodes$label)]))
-  miss <- setdiff(labs, names(cfg$labels))
+  labs <- c(gt$default_label, unique(nodes$label[!is.na(nodes$label)]))
+  miss <- setdiff(labs, names(gt$labels))
   if (length(miss)) errs <- c(errs, paste("label without colour in `labels`:", miss))
   bad <- nodes$id[nodes$gate == ""]
   if (length(bad)) errs <- c(errs, paste("node without gate:", bad))
   if (length(errs)) stop("config/gating_tree.yaml:\n  ", paste(errs, collapse = "\n  "))
-  cfg
+  gt
 }
 
 # Flatten the tree: one row per node (id, parent, depth, gate text, markers, label, png, mfi).
-gating_nodes <- function(cfg) {
+gating_nodes <- function(gt) {
   rows <- list()
   walk <- function(nodes, parent, depth) {
     for (nd in nodes) {
@@ -51,14 +51,14 @@ gating_nodes <- function(cfg) {
       walk(nd$children, nd$id, depth + 1)
     }
   }
-  walk(cfg$tree, "root", 1)
+  walk(gt$tree, "root", 1)
   do.call(rbind, rows)
 }
 
 # Labels given by a node and by all its descendants, e.g. every immune label:
-# gating_labels_under(cfg, "immune"). Used by steps 07/07b instead of hand-written lists.
-gating_labels_under <- function(cfg, ids) {
-  nodes <- gating_nodes(cfg)
+# gating_labels_under(gt, "immune"). Used by steps 07/07b instead of hand-written lists.
+gating_labels_under <- function(gt, ids) {
+  nodes <- gating_nodes(gt)
   miss  <- setdiff(ids, nodes$id)
   if (length(miss)) stop("gating_labels_under: no node ", paste(miss, collapse = ", "))
   keep <- ids
@@ -92,8 +92,8 @@ gating_path <- function(nodes, id) {
 
 # Every difference from the reference diagram, from the YAML: node `deviation` fields,
 # `general_deviations` and `not_implemented` (written by step 06 as 06_gating_deviations.tsv).
-gating_deviations <- function(cfg) {
-  nd  <- gating_nodes(cfg)
+gating_deviations <- function(gt) {
+  nd  <- gating_nodes(gt)
   dv  <- nd[!is.na(nd$dev_reason), ]
   rows <- data.frame(
     item           = ifelse(is.na(dv$label), dv$id, dv$label),
@@ -103,10 +103,10 @@ gating_deviations <- function(cfg) {
     reason         = dv$dev_reason,
     stringsAsFactors = FALSE
   )
-  gen <- do.call(rbind, lapply(cfg$general_deviations, function(x) data.frame(
+  gen <- do.call(rbind, lapply(gt$general_deviations, function(x) data.frame(
     item = x$item, node = NA_character_, diagram = x$diagram, implementation = x$implementation,
     reason = x$reason, stringsAsFactors = FALSE)))
-  ni  <- do.call(rbind, lapply(cfg$not_implemented, function(x) data.frame(
+  ni  <- do.call(rbind, lapply(gt$not_implemented, function(x) data.frame(
     item = x$png, node = NA_character_, diagram = x$png, implementation = "not implemented",
     reason = x$reason, stringsAsFactors = FALSE)))
   out <- rbind(rows, gen, ni)
@@ -116,14 +116,14 @@ gating_deviations <- function(cfg) {
 
 # Apply the tree. pos = named list (logical marker name -> TRUE/FALSE/NA per cell; NA = flagged,
 # counted as negative). Returns one label per cell.
-apply_gating_tree <- function(cfg, pos, n) {
+apply_gating_tree <- function(gt, pos, n) {
   p <- function(m) {
     v <- pos[[m]]
     if (is.null(v)) stop("gating marker without positivity: ", m)
     !is.na(v) & v
   }
-  fb <- cfg$immune_fallback
-  celltype <- rep(cfg$default_label, n)
+  fb <- gt$immune_fallback
+  celltype <- rep(gt$default_label, n)
 
   node_cells <- function(nd, parent, taken) {
     g <- nd$gate
@@ -151,13 +151,13 @@ apply_gating_tree <- function(cfg, pos, n) {
       taken <- taken | s
     }
   }
-  walk(cfg$tree, rep(TRUE, n))
+  walk(gt$tree, rep(TRUE, n))
   celltype
 }
 
 # Mermaid flowchart of the tree (docs/gating_tree.md).
-write_gating_mermaid <- function(cfg, path) {
-  nd  <- gating_nodes(cfg)
+write_gating_mermaid <- function(gt, path) {
+  nd  <- gating_nodes(gt)
   esc <- function(x) gsub('"', "'", x)
   box <- function(i) {
     lab <- nd$id[i]
@@ -166,8 +166,8 @@ write_gating_mermaid <- function(cfg, path) {
     sprintf('  %s["%s"]', nd$id[i], esc(lab))
   }
   edges <- sprintf('  %s -->|"%s"| %s', nd$parent, esc(nd$gate), nd$id)
-  ni <- vapply(cfg$not_implemented, function(x) sprintf("| %s | %s |", x$png, x$reason), "")
-  dv <- gating_deviations(cfg)
+  ni <- vapply(gt$not_implemented, function(x) sprintf("| %s | %s |", x$png, x$reason), "")
+  dv <- gating_deviations(gt)
   dv <- dv[dv$implementation != "not implemented", ]
   cell <- function(x) gsub("|", "\\|", ifelse(is.na(x), "", x), fixed = TRUE)
   dl <- sprintf("| %s | %s | %s | %s |", cell(dv$item), cell(dv$diagram), cell(dv$implementation), cell(dv$reason))
