@@ -35,20 +35,35 @@ seurat_obj <- FindNeighbors(
 # ── 2. Louvain at multiple resolutions ───────────────────────────────────────
 # Metadata column of a resolution: 0.15 -> "louvain_res015"
 res_col <- function(res) sprintf("louvain_res%s", gsub("\\.", "", sprintf("%.2f", res)))
+# All resolutions in one call: with louvain_workers > 1 Seurat clusters them in parallel (future_lapply).
+# Each resolution starts from the same seed, so the clusters are the same as one after the other.
+# multicore forks the R process: on Windows and inside RStudio future runs them one after the other.
+# future warns that the workers draw random numbers: Louvain uses its own seed (random.seed), so it is ignored here.
 message("Running Louvain clustering...")
-for (res in cfg$params$louvain_resolutions) {
-  seurat_obj <- FindClusters(
-    seurat_obj,
-    resolution   = res,
-    algorithm    = 1,
-    random.seed  = cfg$params$louvain_seed,
-    verbose      = FALSE
-  )
-  col_to <- res_col(res)
-  seurat_obj@meta.data[[col_to]] <- seurat_obj@meta.data[["seurat_clusters"]]
-  n_clust <- length(unique(seurat_obj@meta.data[[col_to]]))
-  message(sprintf("  res=%.2f -> %d clusters  [col: %s]", res, n_clust, col_to))
+resolutions <- cfg$params$louvain_resolutions
+old_plan <- future::plan(future::multicore, workers = cfg$params$louvain_workers)
+old_opt  <- options(future.rng.onMisuse = "ignore", future.globals.maxSize = Inf)
+seurat_obj <- FindClusters(
+  seurat_obj,
+  resolution   = resolutions,
+  algorithm    = 1,
+  random.seed  = cfg$params$louvain_seed,
+  verbose      = FALSE
+)
+future::plan(old_plan); options(old_opt)
+snn_cols <- paste0(DefaultAssay(seurat_obj), "_snn_res.", resolutions)   # columns written by FindClusters
+for (i in seq_along(resolutions)) {
+  # levels in numeric order (0, 1, 2, ..., as seurat_clusters): FindClusters writes these columns as 0, 1, 10, ...
+  cl <- seurat_obj@meta.data[[snn_cols[i]]]
+  seurat_obj@meta.data[[res_col(resolutions[i])]] <- factor(cl, levels = levels(cl)[order(as.numeric(levels(cl)))])
+  message(sprintf("  res=%.2f -> %d clusters  [col: %s]", resolutions[i],
+                  length(unique(seurat_obj@meta.data[[snn_cols[i]]])), res_col(resolutions[i])))
 }
+# Same column order as when the resolutions ran one by one (res 1, seurat_clusters, louvain 1, res 2, louvain 2, ...)
+md_cols  <- colnames(seurat_obj@meta.data)
+new_cols <- c(snn_cols[1], "seurat_clusters", res_col(resolutions[1]),
+              as.vector(rbind(snn_cols[-1], res_col(resolutions[-1]))))
+seurat_obj@meta.data <- seurat_obj@meta.data[, c(setdiff(md_cols, new_cols), new_cols)]
 
 # ── 3. Clustree ──────────────────────────────────────────────────────────────
 res_cols <- res_col(cfg$params$louvain_resolutions)
