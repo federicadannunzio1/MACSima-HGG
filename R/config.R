@@ -24,13 +24,15 @@ read_pipeline_config <- function(path = file.path(getwd(), "config", "pipeline.y
   cfg$signatures <- lapply(cfg$signatures, as.character)
   # params of steps 02-06: numbers as double (as when they were written in R), resolutions as a vector
   need_par <- c("cofactor_quantile", "min_total_mfi_pct", "n_pcs", "harmony_group", "umap_neighbors",
-                "umap_mindist", "louvain_resolutions", "working_resolution", "louvain_seed", "point_size", "dpi")
+                "umap_mindist", "louvain_resolutions", "working_resolution", "louvain_seed", "louvain_workers", "point_size", "dpi")
   miss <- setdiff(need_par, names(cfg$params))
   if (length(miss) > 0) stop("config/pipeline.yaml: params missing: ", paste(miss, collapse = ", "))
   cfg$params <- lapply(cfg$params[need_par], function(x) if (is.numeric(unlist(x))) as.numeric(unlist(x)) else as.character(x))
   stopifnot(length(cfg$params$harmony_group) == 1, all(lengths(cfg$params[setdiff(need_par, "louvain_resolutions")]) == 1))
   if (!cfg$params$working_resolution %in% cfg$params$louvain_resolutions)
     stop("config/pipeline.yaml: working_resolution must be one of louvain_resolutions")
+  if (cfg$params$louvain_workers < 1 || cfg$params$louvain_workers %% 1 != 0)
+    stop("config/pipeline.yaml: louvain_workers must be a whole number >= 1")
   cfg
 }
 

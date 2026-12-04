@@ -26,5 +26,6 @@ params:
   louvain_resolutions: [0.05, 0.1, 0.15, 0.2, 0.3]   # 05: Louvain resolutions (0.3 added later for 8 patients)
   working_resolution:  0.15     # 05: resolution whose clusters become `cluster` (one of louvain_resolutions); 05b labels are written for it
   louvain_seed:        42       # 05: random.seed of Seurat::FindClusters
+  louvain_workers:     5        # 05: resolutions clustered in parallel (forked R processes; 1 = one after the other, same clusters). Each worker shares the object: lower it if memory runs out
   point_size:          0.2      # plots
   dpi:                 150      # plots
