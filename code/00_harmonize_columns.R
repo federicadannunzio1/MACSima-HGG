@@ -5,7 +5,8 @@
 # map saved as RDS and a summary table as TSV.
 # =============================================================================
 
-source(file.path(getwd(), "code/utils/constants.R"))
+source(file.path(getwd(), "R/config.R"))
+cfg <- load_config()
 source(file.path(getwd(), "R/io.R"))
 source(file.path(getwd(), "R/markers.R"))
 
@@ -16,7 +17,7 @@ library(dplyr)
 message("=== Step 0: Column harmonization ===")
 
 # ── 1. Read headers only ──────────────────────────────────────────────────────
-raw_headers <- lapply(CSV_FILES, function(path) {
+raw_headers <- lapply(cfg$csv_files, function(path) {
   line <- readLines(path, n = 1)
   cols <- str_split(line, ",")[[1]]
   str_remove_all(cols, '"')
@@ -42,8 +43,8 @@ clean_to_canonical <- function(stripped_name) {
   clean    <- str_remove(clean, "_$")
 
   # Step 2: Apply raw name corrections for batch inconsistencies
-  if (clean %in% names(RAW_NAME_CORRECTIONS)) {
-    clean <- RAW_NAME_CORRECTIONS[[clean]]
+  if (clean %in% names(cfg$markers$raw_name_corrections)) {
+    clean <- cfg$markers$raw_name_corrections[[clean]]
   }
   clean
 }
@@ -68,7 +69,7 @@ mapping_df <- bind_rows(mapping_list)
 
 # ── 4. Identify control vs biological markers ─────────────────────────────────
 is_control <- function(canonical) {
-  any(sapply(CONTROL_MARKER_PATTERNS, function(pat) str_detect(canonical, pat)))
+  any(sapply(cfg$markers$control_patterns, function(pat) str_detect(canonical, pat)))
 }
 mapping_df <- mapping_df %>%
   mutate(is_control = sapply(canonical, is_control))
@@ -87,7 +88,7 @@ subset_markers <- setdiff(all_markers, shared_markers)
 
 message(sprintf("Total unique biological markers (canonical): %d", length(all_markers)))
 message(sprintf("Markers present in ALL %d ROIs (shared panel): %d",
-                length(CSV_FILES), length(shared_markers)))
+                length(cfg$csv_files), length(shared_markers)))
 message(sprintf("Markers present only in subset of ROIs:       %d", length(subset_markers)))
 
 # ── 6. Report which ROIs have each subset marker ─────────────────────────────
@@ -99,18 +100,18 @@ if (length(subset_markers) > 0) {
       pull(sample_id) %>% unique()
     n_present <- length(present_in)
     message(sprintf("  %-30s -> %d/%d ROIs: %s",
-                    m, n_present, length(CSV_FILES),
+                    m, n_present, length(cfg$csv_files),
                     paste(present_in, collapse = ", ")))
   }
 }
 
 # ── 7. Report QC-flagged markers ─────────────────────────────────────────────
 message("\n--- QC-flagged markers per ROI ---")
-for (sid in names(QC_FLAGS)) {
-  flags <- QC_FLAGS[[sid]]
+for (sid in names(cfg$qc_flags)) {
+  flags <- cfg$qc_flags[[sid]]
   message(sprintf("  %s: %s", sid, paste(flags, collapse = ", ")))
 }
-samples_no_flags <- setdiff(names(CSV_FILES), names(QC_FLAGS))
+samples_no_flags <- setdiff(names(cfg$csv_files), names(cfg$qc_flags))
 if (length(samples_no_flags) > 0) {
   message(sprintf("  [No QC flags]: %s", paste(samples_no_flags, collapse = ", ")))
 }
@@ -122,12 +123,12 @@ saveRDS(list(
   subset_markers = subset_markers,
   all_markers    = all_markers,
   ctrl_markers   = unique(ctrl_mapping$canonical)
-), file = rds_path("harmonization"))
+), file = rds_path(cfg, "harmonization"))
 
-write_tsv(mapping_df, file.path(TAB_DIR, "00_column_mapping.tsv"))
+write_tsv(mapping_df, file.path(cfg$paths$tab, "00_column_mapping.tsv"))
 write_tsv(
   data.frame(canonical = shared_markers),
-  file.path(TAB_DIR, "00_shared_markers.tsv")
+  file.path(cfg$paths$tab, "00_shared_markers.tsv")
 )
 
 message("\nStep 0 complete. Outputs saved to output/data/ and output/tables/")

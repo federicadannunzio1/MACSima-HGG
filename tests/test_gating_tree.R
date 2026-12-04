@@ -12,16 +12,16 @@ check <- function(ok, what, detail = character()) {
   if (!ok) { n_fail <<- n_fail + 1; if (length(detail)) cat("     ", paste(detail, collapse = "\n      "), "\n") }
 }
 
-cfg   <- read_gating_tree("config/gating_tree.yaml")   # stops if malformed
-nodes <- gating_nodes(cfg)
+gt    <- read_gating_tree("config/gating_tree.yaml")   # stops if malformed
+nodes <- gating_nodes(gt)
 check(TRUE, "gating_tree.yaml is well formed")
 
 # 1. Every population of the diagram is in the YAML (node, annotation or not_implemented),
 #    and the YAML names no population that is not in the diagram.
 png <- read.delim("tests/fixtures/png_nodes.tsv", colClasses = "character")
 in_yaml <- unique(c(nodes$png[!is.na(nodes$png)],
-                    unlist(lapply(cfg$annotations, `[[`, "png")),
-                    vapply(cfg$not_implemented, `[[`, "", "png")))
+                    unlist(lapply(gt$annotations, `[[`, "png")),
+                    vapply(gt$not_implemented, `[[`, "", "png")))
 check(length(setdiff(png$id, in_yaml)) == 0, "diagram populations all in the YAML",
       setdiff(png$id, in_yaml))
 check(length(setdiff(in_yaml, png$id)) == 0, "YAML names only diagram populations",
@@ -40,16 +40,16 @@ for (i in seq_len(nrow(withpng))) {
 check(length(bad) == 0, "MFI readouts match the diagram", bad)
 
 # 3. Every label in the tree has a colour, and every colour is a label of the tree.
-labs <- c(cfg$default_label, unique(nodes$label[!is.na(nodes$label)]))
-check(setequal(labs, names(cfg$labels)), "labels of the tree = labels with a colour",
-      c(setdiff(labs, names(cfg$labels)), setdiff(names(cfg$labels), labs)))
+labs <- c(gt$default_label, unique(nodes$label[!is.na(nodes$label)]))
+check(setequal(labs, names(gt$labels)), "labels of the tree = labels with a colour",
+      c(setdiff(labs, names(gt$labels)), setdiff(names(gt$labels), labs)))
 
 # 4. Expected labels of hand-written cell profiles (tests/fixtures/gating_cases.tsv: the
 #    markers listed are positive, all the others negative), read from the diagram.
 cases <- read.delim("tests/fixtures/gating_cases.tsv", colClasses = "character")
-pos <- lapply(setNames(names(cfg$markers), names(cfg$markers)), function(m)
+pos <- lapply(setNames(names(gt$markers), names(gt$markers)), function(m)
   vapply(strsplit(cases$positive, ","), function(p) m %in% p, TRUE))
-got <- suppressMessages(apply_gating_tree(cfg, pos, nrow(cases)))
+got <- suppressMessages(apply_gating_tree(gt, pos, nrow(cases)))
 bad <- which(got != cases$expected)
 check(length(bad) == 0, sprintf("expected labels of %d cell profiles", nrow(cases)),
       sprintf("%s: got %s, expected %s", cases$case[bad], got[bad], cases$expected[bad]))
@@ -88,21 +88,21 @@ for (k in seq_len(nrow(nodes))) {
   }
 }
 check(length(missing) == 0, "every difference from the diagram has a deviation", missing)
-dv <- gating_deviations(cfg)
-check(nrow(dv) == sum(!is.na(nodes$dev_reason)) + length(cfg$general_deviations) + length(cfg$not_implemented) &&
+dv <- gating_deviations(gt)
+check(nrow(dv) == sum(!is.na(nodes$dev_reason)) + length(gt$general_deviations) + length(gt$not_implemented) &&
         !anyNA(dv$reason) && all(nzchar(dv$reason)), "06_gating_deviations.tsv: one row per deviation, all with a reason")
 
 # 4c. Label groups used by steps 07/07b.
-imm <- gating_labels_under(cfg, "immune")
+imm <- gating_labels_under(gt, "immune")
 check(all(c("B_cell", "NKT", "T_CD8_exhausted", "Myeloid_other") %in% imm) && !any(c("Tumor", "Endothelial") %in% imm),
       "gating_labels_under: immune labels")
 
 # 4d. Threshold method.
-check(cfg$thresholds$method %in% c("gmm2", "negpop"), "thresholds$method is gmm2 or negpop")
+check(gt$thresholds$method %in% c("gmm2", "negpop"), "thresholds$method is gmm2 or negpop")
 
 # 5. docs/gating_tree.md is up to date with the YAML.
 tmp <- tempfile(fileext = ".md")
-write_gating_mermaid(cfg, tmp)
+write_gating_mermaid(gt, tmp)
 check(identical(readLines(tmp), readLines("docs/gating_tree.md")), "docs/gating_tree.md up to date",
       "regenerate: Rscript -e 'source(\"code/utils/gating_tree.R\"); write_gating_mermaid(read_gating_tree(), \"docs/gating_tree.md\")'")
 

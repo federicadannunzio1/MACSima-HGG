@@ -5,7 +5,7 @@
 # =============================================================================
 
 # Must be run from the project root (folder that contains code/)
-if (!file.exists("code/utils/constants.R")) stop("Run from the project root: Rscript code/run_pipeline.R")
+if (!file.exists("R/config.R")) stop("Run from the project root: Rscript code/run_pipeline.R")
 set.seed(42)
 
 steps <- c(
@@ -28,8 +28,8 @@ for (step in steps) {
   source(step, local = new.env(parent = globalenv()))
 }
 
-source("code/utils/constants.R")
-writeLines(capture.output(sessionInfo()), file.path(OUT_DIR, "sessionInfo.txt"))
+source("R/config.R")
+writeLines(capture.output(sessionInfo()), file.path(load_config()$paths$out, "sessionInfo.txt"))
 
 message("\n", strrep("=", 60))
 message("PIPELINE COMPLETE")

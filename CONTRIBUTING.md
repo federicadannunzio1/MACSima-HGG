@@ -38,6 +38,12 @@ and the branch must run in the same R environment.
 
 ## Code style
 
-- R, tidyverse style; paths only through `BASE_DIR`, `DATA_DIR`, `OUT_DIR` from
-  `code/utils/constants.R`; no `setwd()`.
+- R, tidyverse style; no `setwd()`.
+- Every step starts with `source(file.path(getwd(), "R/config.R")); cfg <- load_config()` and takes
+  paths, metadata and parameters only from `cfg` (e.g. `cfg$paths$tab`, `cfg$params$n_pcs`,
+  `rds_path(cfg, "seurat_qc")`).
+- No values in the scripts: parameters, marker names, QC exclusions and colours live in
+  `config/*.yaml`, sample and clinical data in `data/*.tsv` (table in `docs/pipeline.md`,
+  "Where values live"). A new value goes in the YAML file it belongs to and is checked in
+  `R/config.R`.
 - Code, comments and documentation in English.

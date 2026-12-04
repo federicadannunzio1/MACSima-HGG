@@ -1,7 +1,7 @@
-# Parameters of the analysis that are not code. Read by code/utils/constants.R (R/config.R).
+# Parameters of the analysis that are not code. Read by R/config.R (load_config()).
 # Changing a value here changes the results: re-run the pipeline from the step that uses it.
 
-# Outcome groups (steps 08 and constants.R): PFS >= cutoff -> "responder", otherwise "non_responder".
+# Outcome groups (cfg$clinical$pfs_group, used from step 01 on): PFS >= cutoff -> "responder", otherwise "non_responder".
 pfs_cutoff_months: 6
 
 # Marker signatures of the patient-level scores (steps 07 and 07b). Names are Seurat feature names
@@ -15,7 +15,7 @@ signatures:
   ki67:              ["Ki-67", "Ki67", "KI-67"]             # proliferation; synonyms, any available
   tumor_antigens:    ["NKG2D", "GD2", "MGMT", "EZHIP"]      # one score per marker
 
-# Parameters of steps 02-06 (were PARAMS in code/utils/constants.R). The code reads them as PARAMS$<name>.
+# Parameters of steps 02-06. The code reads them as cfg$params$<name>.
 params:
   cofactor_quantile:   0.50     # 03: arcsinh cofactor = this quantile of each marker, per patient (P50)
   min_total_mfi_pct:   0.01     # 02: remove cells below this quantile of the total MFI (P1)
@@ -24,5 +24,7 @@ params:
   umap_neighbors:      30       # 04: UMAP
   umap_mindist:        0.3      # 04: UMAP
   louvain_resolutions: [0.05, 0.1, 0.15, 0.2, 0.3]   # 05: Louvain resolutions (0.3 added later for 8 patients)
+  working_resolution:  0.15     # 05: resolution whose clusters become `cluster` (one of louvain_resolutions); 05b labels are written for it
+  louvain_seed:        42       # 05: random.seed of Seurat::FindClusters
   point_size:          0.2      # plots
   dpi:                 150      # plots

@@ -5,7 +5,8 @@
 # Output: RDS with raw Seurat object (counts = raw MFI, no normalization yet).
 # =============================================================================
 
-source(file.path(getwd(), "code/utils/constants.R"))
+source(file.path(getwd(), "R/config.R"))
+cfg <- load_config()
 source(file.path(getwd(), "R/io.R"))
 source(file.path(getwd(), "R/markers.R"))
 source(file.path(getwd(), "code/utils/plot_utils.R"))
@@ -17,7 +18,7 @@ library(stringr)
 
 message("=== Step 1: Load data ===")
 
-harm <- readRDS(rds_path("harmonization"))
+harm <- readRDS(rds_path(cfg, "harmonization"))
 mapping_df     <- harm$mapping_df
 shared_markers <- harm$shared_markers
 
@@ -38,8 +39,8 @@ load_roi <- function(sample_id, csv_path) {
   bio_cols <- intersect(colnames(df), shared_markers)
   n_rows   <- nrow(df)
 
-  pat_id <- SAMPLE_META$patient_id[SAMPLE_META$sample_id == sample_id]
-  roi    <- SAMPLE_META$roi_id[SAMPLE_META$sample_id == sample_id]
+  pat_id <- cfg$samples$patient_id[cfg$samples$sample_id == sample_id]
+  roi    <- cfg$samples$roi_id[cfg$samples$sample_id == sample_id]
 
   df_out <- df[, bio_cols, drop = FALSE]
   df_out$cell_id    <- paste0(sample_id, "_cell", seq_len(n_rows))
@@ -48,7 +49,7 @@ load_roi <- function(sample_id, csv_path) {
   df_out$roi_id     <- roi
 
   # QC flag columns
-  flags <- QC_FLAGS[[sample_id]]
+  flags <- cfg$qc_flags[[sample_id]]
   if (!is.null(flags)) {
     for (m in intersect(flags, shared_markers)) {
       df_out[[paste0("flag_", m)]] <- TRUE
@@ -58,7 +59,7 @@ load_roi <- function(sample_id, csv_path) {
   df_out
 }
 
-roi_list <- mapply(load_roi, names(CSV_FILES), CSV_FILES, SIMPLIFY = FALSE)
+roi_list <- mapply(load_roi, names(cfg$csv_files), cfg$csv_files, SIMPLIFY = FALSE)
 
 # ── 2. Merge all ROIs ─────────────────────────────────────────────────────────
 all_cells <- do.call(dplyr::bind_rows, roi_list)
@@ -85,7 +86,7 @@ seurat_markers <- rownames(seurat_obj)
 message(sprintf("Seurat feature names: %d", length(seurat_markers)))
 
 canonical_to_seurat <- setNames(seurat_markers, shared_markers)
-saveRDS(canonical_to_seurat, rds_path("canonical_to_seurat"))
+saveRDS(canonical_to_seurat, rds_path(cfg, "canonical_to_seurat"))
 
 # ── 5. Add sample + clinical metadata ────────────────────────────────────────
 meta_df <- as.data.frame(all_cells[, c("sample_id", "patient_id", "roi_id", flag_cols)])
@@ -96,7 +97,7 @@ seurat_obj <- AddMetaData(seurat_obj, metadata = meta_df)
 clinical_cols <- c("os_months", "pfs_months", "mgmt_status", "histology",
                    "cohort", "pfs_group", "os_group")
 for (col in clinical_cols) {
-  lookup <- setNames(CLINICAL[[col]], CLINICAL$patient_id)
+  lookup <- setNames(cfg$clinical[[col]], cfg$clinical$patient_id)
   values <- lookup[seurat_obj$patient_id]
   names(values) <- colnames(seurat_obj)
   seurat_obj <- AddMetaData(seurat_obj, metadata = values, col.name = col)
@@ -117,11 +118,11 @@ print(as.data.frame(cell_counts))
 message(sprintf("\nTotal cells: %d", sum(cell_counts$n_cells)))
 message(sprintf("Patients: %d (responder=%d, non-responder=%d)",
                 length(unique(cell_counts$patient_id)),
-                sum(CLINICAL$pfs_group == "responder"),
-                sum(CLINICAL$pfs_group == "non_responder")))
+                sum(cfg$clinical$pfs_group == "responder"),
+                sum(cfg$clinical$pfs_group == "non_responder")))
 
-write_tsv(cell_counts, file.path(TAB_DIR, "01_cell_counts.tsv"))
+write_tsv(cell_counts, file.path(cfg$paths$tab, "01_cell_counts.tsv"))
 
 # ── 7. Save ──────────────────────────────────────────────────────────────────
-saveRDS(seurat_obj, rds_path("seurat_raw"))
+saveRDS(seurat_obj, rds_path(cfg, "seurat_raw"))
 message("\nStep 1 complete. Saved: output/data/01_seurat_raw.rds")

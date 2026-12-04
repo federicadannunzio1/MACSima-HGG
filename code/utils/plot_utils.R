@@ -17,24 +17,11 @@ theme_hgg <- function(base_size = 12) {
     )
 }
 
-# Save a ggplot or patchwork object
-save_plot <- function(plot, filename, width = 8, height = 6, dpi = PARAMS$dpi) {
+# Save a ggplot or patchwork object (resolution: cfg$params$dpi, config/pipeline.yaml)
+save_plot <- function(cfg, plot, filename, width = 8, height = 6, dpi = cfg$params$dpi) {
   ggsave(filename, plot = plot, width = width, height = height,
          dpi = dpi, bg = "white")
   message("Saved: ", filename)
-}
-
-# DimPlot wrapper with consistent style
-dim_plot <- function(seurat_obj, group_by, colors = NULL, title = NULL,
-                     pt_size = PARAMS$point_size, reduction = "umap") {
-  p <- DimPlot(seurat_obj, reduction = reduction, group.by = group_by,
-               pt.size = pt_size, label = FALSE) +
-    theme_hgg() +
-    labs(title = title %||% group_by, color = group_by)
-  if (!is.null(colors)) {
-    p <- p + scale_color_manual(values = colors)
-  }
-  p
 }
 
 # Violin plot helper for QC metrics

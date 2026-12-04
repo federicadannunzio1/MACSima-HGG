@@ -14,7 +14,8 @@
 # il paziente è l'unità biologica e clinica di analisi.
 # =============================================================================
 
-source(file.path(getwd(), "code/utils/constants.R"))
+source(file.path(getwd(), "R/config.R"))
+cfg <- load_config()
 source(file.path(getwd(), "R/io.R"))
 source(file.path(getwd(), "R/markers.R"))
 source(file.path(getwd(), "code/utils/plot_utils.R"))
@@ -33,7 +34,7 @@ library(readr)
 
 message("=== Step 7b: Functional immune scores (blind) ===")
 
-seurat_obj <- readRDS(rds_path("seurat_gated"))
+seurat_obj <- readRDS(rds_path(cfg, "seurat_gated"))
 
 # Estrai dati normalizzati + metadata
 mfi_norm <- t(as.matrix(GetAssayData(seurat_obj, assay = "MFI", layer = "data")))
@@ -44,9 +45,9 @@ mfi_df$sample_id      <- seurat_obj$sample_id
 mfi_df$celltype_gating <- seurat_obj$celltype_gating
 # Manual annotation (celltype) comes from step 05b: step 06 starts from the 05 object, which does not have it.
 # Cells are matched by ID; stop if 05b was not run or does not cover the same cells.
-if (!file.exists(rds_path("seurat_annotated")))
+if (!file.exists(rds_path(cfg, "seurat_annotated")))
   stop("07b needs the manual annotation of step 05b: run code/05b_annotation.R first")
-annot_ct <- readRDS(rds_path("seurat_annotated"))$celltype   # named by cell ID
+annot_ct <- readRDS(rds_path(cfg, "seurat_annotated"))$celltype   # named by cell ID
 if (!all(colnames(seurat_obj) %in% names(annot_ct)))
   stop("05b_seurat_annotated.rds does not contain all the cells of 06_seurat_gated.rds: re-run 05b on the same 05 object")
 mfi_df$celltype <- annot_ct[colnames(seurat_obj)]   # annotazione manuale da clustering
@@ -59,7 +60,7 @@ message(sprintf("Marker disponibili: %d", length(markers_available)))
 
 # ── 1. T_CD8 exhaustion score ────────────────────────────────────────────────
 # Marker di esaurimento: TIGIT, PD-1 (CD279), TIM-3, CTLA-4
-EXHAUSTION_MARKERS <- SIGNATURES$exhaustion
+EXHAUSTION_MARKERS <- cfg$signatures$exhaustion
 avail_exhaust <- intersect(EXHAUSTION_MARKERS, markers_available)
 message(sprintf("Exhaustion markers disponibili: %s", paste(avail_exhaust, collapse = ", ")))
 
@@ -70,8 +71,8 @@ exhaust_score <- score_by_patient(t_cd8_cells, avail_exhaust) %>%
   rename(T_CD8_exhaustion = score, n_TCD8 = n_cells)
 
 # ── 2. Mieloide M2 score (CD163 / (CD80 + CD163)) ────────────────────────────
-M1_MARKERS <- SIGNATURES$m1
-M2_MARKERS <- SIGNATURES$m2
+M1_MARKERS <- cfg$signatures$m1
+M2_MARKERS <- cfg$signatures$m2
 avail_m1 <- intersect(M1_MARKERS, markers_available)
 avail_m2 <- intersect(M2_MARKERS, markers_available)
 
@@ -90,7 +91,7 @@ myeloid_score <- m1_score %>%
 
 # ── 3. Immunogenicità tumorale ────────────────────────────────────────────────
 # HLA-ABC = MHC-I (presentazione a T_CD8), HLA-DR = MHC-II (presentazione a T_CD4)
-IMMUNO_MARKERS <- SIGNATURES$hla
+IMMUNO_MARKERS <- cfg$signatures$hla
 # Seurat può chiamarlo HLA-DR-DP-DQ o HLA-DR...
 avail_hla <- intersect(IMMUNO_MARKERS, markers_available)
 # Prendi quello disponibile
@@ -106,7 +107,7 @@ message(sprintf("HLA markers usati per immunogenicita': %s",
                 paste(avail_hla_simple, collapse = ", ")))
 
 # ── 4. Checkpoint ligand su tumore (immune evasion) ──────────────────────────
-CHECKPOINT_LIG <- SIGNATURES$checkpoint_ligand
+CHECKPOINT_LIG <- cfg$signatures$checkpoint_ligand
 avail_ckpt <- intersect(CHECKPOINT_LIG, markers_available)
 message(sprintf("Checkpoint ligand markers: %s", paste(avail_ckpt, collapse = ", ")))
 
@@ -114,7 +115,7 @@ immune_evasion_score <- score_by_patient(tumor_cells, avail_ckpt) %>%
   rename(Tumor_immune_evasion = score)
 
 # ── 5. Proliferazione per compartimento ──────────────────────────────────────
-KI67_MARKER <- intersect(SIGNATURES$ki67, markers_available)
+KI67_MARKER <- intersect(cfg$signatures$ki67, markers_available)
 
 if (length(KI67_MARKER) > 0) {
   ki67_tumor   <- score_by_patient(tumor_cells, KI67_MARKER) %>%
@@ -129,7 +130,7 @@ if (length(KI67_MARKER) > 0) {
 }
 
 # ── 6. Antigeni tumorali targetabili: NKG2D, GD2, MGMT, EZHIP ──────────────
-TUMOR_ANTIGEN_MARKERS <- SIGNATURES$tumor_antigens
+TUMOR_ANTIGEN_MARKERS <- cfg$signatures$tumor_antigens
 avail_ag <- intersect(TUMOR_ANTIGEN_MARKERS, markers_available)
 message(sprintf("Tumor antigen markers: %s", paste(avail_ag, collapse = ", ")))
 
@@ -164,7 +165,7 @@ score_table <- base_df %>%
   left_join(tumor_antigens, by = "patient_id") %>%
   left_join(immune_fraction, by = "patient_id")
 
-write_tsv(score_table, file.path(TAB_DIR, "07b_functional_scores.tsv"))
+write_tsv(score_table, file.path(cfg$paths$tab, "07b_functional_scores.tsv"))
 
 message("\n--- Functional scores per paziente ---")
 score_cols <- setdiff(colnames(score_table), c("patient_id", "n_TCD8", "n_myeloid", "n_tumor"))
@@ -196,7 +197,7 @@ pheatmap(score_mat,
          cluster_cols      = TRUE,
          clustering_method = "ward.D2",
          main = "Score funzionali per paziente (z-scored, blind to outcome)",
-         filename = file.path(FIG_DIR, "stratification", "07b_functional_scores_heatmap.pdf"),
+         filename = file.path(cfg$paths$fig, "stratification", "07b_functional_scores_heatmap.pdf"),
          width = 13, height = 5)
 
 # ── 10. Barplot riassuntivo per marker ────────────────────────────────────────
@@ -216,7 +217,7 @@ score_labels <- c(
 
 p_scores <- ggplot(score_long, aes(x = patient_id, y = value, fill = patient_id)) +
   geom_col(color = "white", linewidth = 0.3) +
-  scale_fill_manual(values = PATIENT_COLORS) +
+  scale_fill_manual(values = cfg$colors$patient) +
   facet_wrap(~ score, scales = "free_y",
              labeller = labeller(score = score_labels)) +
   labs(x = "Patient", y = "Score (arcsinh units or ratio)",
@@ -225,8 +226,8 @@ p_scores <- ggplot(score_long, aes(x = patient_id, y = value, fill = patient_id)
   theme(legend.position = "none",
         axis.text.x = element_text(angle = 45, hjust = 1))
 
-save_plot(p_scores,
-          file.path(FIG_DIR, "stratification", "07b_functional_scores_barplots.pdf"),
+save_plot(cfg, p_scores,
+          file.path(cfg$paths$fig, "stratification", "07b_functional_scores_barplots.pdf"),
           width = 12, height = 8)
 
 message("\nStep 7b complete.")

@@ -14,5 +14,5 @@ evaluated. The dependencies are declared in one table in the code.
 
 ## Consequences
 Some ROIs and patients lose some populations, and the number of patients per feature is
-reported. The exclusion lists of the newer batch must be added to `QC_FLAGS` (marker names
+reported. The exclusion lists of the newer batch must be added to `config/qc_flags.yaml` (marker names
 translated to the panel names, e.g. PD-1 as `CD279`).

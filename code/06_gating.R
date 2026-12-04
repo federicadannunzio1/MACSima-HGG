@@ -9,7 +9,8 @@
 # Output: cell type per cell + fractions per patient
 # =============================================================================
 
-source(file.path(getwd(), "code/utils/constants.R"))
+source(file.path(getwd(), "R/config.R"))
+cfg <- load_config()
 source(file.path(getwd(), "R/io.R"))
 source(file.path(getwd(), "R/markers.R"))
 source(file.path(getwd(), "code/utils/plot_utils.R"))
@@ -30,7 +31,7 @@ message("=== Step 6: Rule-based gating ===")
 GATING <- read_gating_tree(file.path(getwd(), "config/gating_tree.yaml"))
 THR    <- GATING$thresholds
 
-seurat_obj <- readRDS(rds_path("seurat_clustered"))
+seurat_obj <- readRDS(rds_path(cfg, "seurat_clustered"))
 
 # Extract normalized data as data.frame (cells x markers)
 mfi_norm <- t(as.matrix(GetAssayData(seurat_obj, assay = "MFI", layer = "data")))
@@ -140,7 +141,7 @@ thresholds_df <- do.call(rbind, lapply(groups, function(g) data.frame(
   group_col = thr_by, group = g, marker = names(thresholds[[g]]),
   threshold = vapply(thresholds[[g]], `[[`, 0, "threshold"),
   method    = vapply(thresholds[[g]], `[[`, "", "method"), stringsAsFactors = FALSE)))
-write_tsv(thresholds_df, file.path(TAB_DIR, "06_gating_thresholds.tsv"))
+write_tsv(thresholds_df, file.path(cfg$paths$tab, "06_gating_thresholds.tsv"))
 
 # Report thresholds
 message("\n  Marker       | ", paste(sprintf("%-10s", groups), collapse=" | "), " | method")
@@ -171,7 +172,7 @@ plot_threshold <- function(logic_name) {
     geom_vline(data = thresh_df,
                aes(xintercept = threshold, color = patient_id),
                linetype = "dashed", linewidth = 0.8) +
-    scale_color_manual(values = PATIENT_COLORS) +
+    scale_color_manual(values = cfg$colors$patient) +
     labs(title = sprintf("%s (%s)", logic_name, seurat_name),
          x = "arcsinh(MFI/cofactor)", y = "Density", color = "Patient") +
     theme_hgg() +
@@ -180,8 +181,8 @@ plot_threshold <- function(logic_name) {
 
 thresh_plots <- lapply(names(gating_name_map), plot_threshold)
 thresh_panel <- wrap_plots(thresh_plots, ncol = 4)
-save_plot(thresh_panel,
-          file.path(FIG_DIR, "qc", "06_gating_thresholds.pdf"),
+save_plot(cfg, thresh_panel,
+          file.path(cfg$paths$fig, "qc", "06_gating_thresholds.pdf"),
           width = 16, height = 4 * ceiling(length(gating_name_map) / 4))
 
 # ── 3. APPLY QC FLAGS ────────────────────────────────────────────────────────
@@ -257,7 +258,7 @@ exh_tab <- do.call(rbind, lapply(names(exh_sets), function(pop) {
              patient_id = rownames(out), out, row.names = NULL)
 }))
 exh_tab[c("pct_all", "pct_ge2", "pct_ge1")] <- round(exh_tab[c("pct_all", "pct_ge2", "pct_ge1")], 1)
-write_tsv(exh_tab, file.path(TAB_DIR, "06_exhaustion_sensitivity.tsv"))
+write_tsv(exh_tab, file.path(cfg$paths$tab, "06_exhaustion_sensitivity.tsv"))
 message("  Exhausted (all receptors / >= 2 / >= 1), all patients:")
 for (i in which(exh_tab$patient_id == "all_patients"))
   message(sprintf("    %s: %.1f / %.1f / %.1f %% of %d cells", exh_tab$population[i],
@@ -272,7 +273,7 @@ ct_df    <- as.data.frame(ct_table) %>%
 
 message("\n--- Gating results (all patients combined) ---")
 print(ct_df)
-write_tsv(ct_df, file.path(TAB_DIR, "06_gating_summary.tsv"))
+write_tsv(ct_df, file.path(cfg$paths$tab, "06_gating_summary.tsv"))
 
 # ── 6. COMPOSITION PER PATIENT ────────────────────────────────────────────────
 CT_ORDER_GATING  <- names(GATING$labels)
@@ -286,11 +287,11 @@ comp_gating <- mfi_df %>%
   mutate(fraction = n / sum(n)) %>%
   ungroup()
 
-write_tsv(comp_gating, file.path(TAB_DIR, "06_composition_gating.tsv"))
+write_tsv(comp_gating, file.path(cfg$paths$tab, "06_composition_gating.tsv"))
 
 # Add PFS group for plotting
 comp_gating <- comp_gating %>%
-  left_join(CLINICAL[, c("patient_id", "pfs_group", "pfs_months")], by = "patient_id")
+  left_join(cfg$clinical[, c("patient_id", "pfs_group", "pfs_months")], by = "patient_id")
 
 # Stacked bar per patient, ordered by PFS
 p_comp <- ggplot(comp_gating,
@@ -305,8 +306,8 @@ p_comp <- ggplot(comp_gating,
   guides(fill = guide_legend(ncol = 2)) +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
-save_plot(p_comp,
-          file.path(FIG_DIR, "clustering", "06_composition_gating.pdf"),
+save_plot(cfg, p_comp,
+          file.path(cfg$paths$fig, "clustering", "06_composition_gating.pdf"),
           width = 14, height = 8)
 
 # Heatmap patient x cell type
@@ -318,10 +319,10 @@ comp_wide <- comp_gating %>%
 comp_wide <- comp_wide[, intersect(CT_ORDER_GATING, colnames(comp_wide)), drop = FALSE]
 
 # Annotation: PFS group
-annot_row <- CLINICAL[, c("patient_id", "pfs_group", "pfs_months")] %>%
+annot_row <- cfg$clinical[, c("patient_id", "pfs_group", "pfs_months")] %>%
   tibble::column_to_rownames("patient_id")
 annot_row <- annot_row[rownames(comp_wide), , drop = FALSE]
-annot_colors <- list(pfs_group = PFS_GROUP_COLORS)
+annot_colors <- list(pfs_group = cfg$colors$pfs_group)
 
 pheatmap(as.matrix(comp_wide),
          color = colorRampPalette(c("white", "#2166AC"))(100),
@@ -332,7 +333,7 @@ pheatmap(as.matrix(comp_wide),
          annotation_row = annot_row,
          annotation_colors = annot_colors,
          main = "Patient x cell type fractions - gating",
-         filename = file.path(FIG_DIR, "clustering", "06_composition_heatmap_gating.pdf"),
+         filename = file.path(cfg$paths$fig, "clustering", "06_composition_heatmap_gating.pdf"),
          width = 18, height = 7)
 
 # ── 7. ADD GATING LABELS TO SEURAT ───────────────────────────────────────────
@@ -357,7 +358,7 @@ seurat_obj <- AddMetaData(
 # UMAP gating vs clusters
 p_umap_gating <- DimPlot(
   seurat_obj, reduction = "umap", group.by = "celltype_gating",
-  pt.size = PARAMS$point_size, label = FALSE
+  pt.size = cfg$params$point_size, label = FALSE
 ) +
   scale_color_manual(values = CT_COLORS_GATING, na.value = "grey80") +
   labs(title = "UMAP - cell type (rule-based gating)", color = "Cell type") +
@@ -365,21 +366,21 @@ p_umap_gating <- DimPlot(
 
 p_umap_cluster <- DimPlot(
   seurat_obj, reduction = "umap", group.by = "cluster",
-  pt.size = PARAMS$point_size, label = TRUE, label.size = 3
+  pt.size = cfg$params$point_size, label = TRUE, label.size = 3
 ) +
   labs(title = "UMAP - Louvain clusters", color = "Cluster") +
   theme_hgg()
 
-save_plot(p_umap_gating + p_umap_cluster,
-          file.path(FIG_DIR, "clustering", "06_umap_gating_vs_clustering.pdf"),
+save_plot(cfg, p_umap_gating + p_umap_cluster,
+          file.path(cfg$paths$fig, "clustering", "06_umap_gating_vs_clustering.pdf"),
           width = 20, height = 7)
 
 # ── 8. SAVE ──────────────────────────────────────────────────────────────────
-saveRDS(seurat_obj, rds_path("seurat_gated"))
-saveRDS(mfi_df,     rds_path("mfi_gated"))
+saveRDS(seurat_obj, rds_path(cfg, "seurat_gated"))
+saveRDS(mfi_df,     rds_path(cfg, "mfi_gated"))
 
 # ── 9. GATING DEVIATIONS TABLE ──────────────────────────────────────────────
 # Every difference from the reference diagram, generated from config/gating_tree.yaml
-write_tsv(gating_deviations(GATING), file.path(TAB_DIR, "06_gating_deviations.tsv"))
+write_tsv(gating_deviations(GATING), file.path(cfg$paths$tab, "06_gating_deviations.tsv"))
 
 message("\nStep 6 complete.")

@@ -1,0 +1,32 @@
+# Colours of the figures (R/config.R: cfg$colors). Changing them changes only the figures.
+# Colours of the gating labels (step 06) are in config/gating_tree.yaml (labels).
+
+# One colour per patient (steps 02-08). A patient of data/sample_metadata.tsv without a colour
+# here gets one from a fallback palette, with a warning: add new patients here.
+patient:
+  N17_135: "#E41A1C"
+  N21_838: "#377EB8"
+  N21_898: "#4DAF4A"
+  N22_170: "#FF7F00"
+  N22_1043: "#984EA3"
+  N23_573: "#A65628"
+  N23_818: "#F781BF"
+  N24_1017: "#66C2A5"
+
+# Outcome groups (pfs_cutoff_months in config/pipeline.yaml).
+pfs_group:
+  responder: "#2166AC"
+  non_responder: "#B2182B"
+
+# MGMT promoter status (values of data/clinical.tsv, column mgmt_status; step 08 heatmap).
+mgmt_status:
+  methyliert: "#2166AC"
+  nicht_methyliert: "#B2182B"
+  unknown: "#999999"
+
+# Markers shown in the per-marker figures (canonical names, "_"; markers absent from the data are skipped).
+figure_markers:
+  normalization_03: ["CD3", "CD45", "GFAP", "CD68", "CD274", "H3_3K27M"]   # 03_normalization_check.pdf
+  umap_04: ["CD3", "CD45", "GFAP", "CD68", "CD56", "CD274", "FoxP3", "CD8a"]   # 04_umap_features.pdf
+  umap_05b: ["CD3", "CD8a", "CD4", "CD45", "CD279", "TIM3", "FoxP3", "GFAP", "GD2", "H3_3G34V",
+             "CD68", "CD163", "CD206", "TMEM119", "CD80", "HLA_DR", "CD105", "Podoplanin", "CD274", "B7H3"]   # 05b_umap_features_corrected.pdf

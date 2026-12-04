@@ -15,7 +15,8 @@
 # All scores are patient-level means (patient = unit of analysis).
 # =============================================================================
 
-source(file.path(getwd(), "code/utils/constants.R"))
+source(file.path(getwd(), "R/config.R"))
+cfg <- load_config()
 source(file.path(getwd(), "R/io.R"))
 source(file.path(getwd(), "R/markers.R"))
 source(file.path(getwd(), "code/utils/plot_utils.R"))
@@ -33,7 +34,7 @@ library(RColorBrewer)
 
 message("=== Step 7: Patient-level feature matrix ===")
 
-seurat_obj <- readRDS(rds_path("seurat_gated"))
+seurat_obj <- readRDS(rds_path(cfg, "seurat_gated"))
 
 mfi_norm <- t(as.matrix(GetAssayData(seurat_obj, assay = "MFI", layer = "data")))
 mfi_df   <- as.data.frame(mfi_norm)
@@ -47,7 +48,7 @@ markers_available <- colnames(mfi_norm)
 # (safe_mean() and score_by_patient() are in R/scores.R)
 
 # ── 1. Cell type composition (from gating) ────────────────────────────────────
-comp_gating <- read_tsv(file.path(TAB_DIR, "06_composition_gating.tsv"), show_col_types = FALSE)
+comp_gating <- read_tsv(file.path(cfg$paths$tab, "06_composition_gating.tsv"), show_col_types = FALSE)
 
 feat_composition <- comp_gating %>%
   select(patient_id, celltype_gating, fraction) %>%
@@ -58,7 +59,7 @@ feat_composition <- comp_gating %>%
 # ── 2. Functional scores ─────────────────────────────────────────────────────
 
 # 2a. T_CD8 exhaustion
-EXHAUST_MARKERS <- intersect(SIGNATURES$exhaustion, markers_available)
+EXHAUST_MARKERS <- intersect(cfg$signatures$exhaustion, markers_available)
 # Label groups from the gating tree (config/gating_tree.yaml), not hand-written lists
 GATING    <- read_gating_tree(file.path(getwd(), "config/gating_tree.yaml"))
 cd8_ct    <- gating_labels_under(GATING, "T_CD8")
@@ -73,9 +74,9 @@ exhaust_score <- score_by_patient(t_cd8_cells, EXHAUST_MARKERS) %>%
 # 2b. Myeloid M2/M1
 myeloid_cells <- mfi_df %>%
   filter(celltype_gating %in% myeloid_ct)
-m1_score <- score_by_patient(myeloid_cells, intersect(SIGNATURES$m1, markers_available)) %>%
+m1_score <- score_by_patient(myeloid_cells, intersect(cfg$signatures$m1, markers_available)) %>%
   rename(M1_score = score, n_myeloid = n_cells)
-m2_score <- score_by_patient(myeloid_cells, intersect(SIGNATURES$m2, markers_available)) %>%
+m2_score <- score_by_patient(myeloid_cells, intersect(cfg$signatures$m2, markers_available)) %>%
   select(patient_id, M2_score = score)
 myeloid_score <- m1_score %>%
   left_join(m2_score, by = "patient_id") %>%
@@ -83,17 +84,17 @@ myeloid_score <- m1_score %>%
 
 # 2c. Tumor immunogenicity (HLA on tumor cells)
 tumor_cells <- mfi_df %>% filter(celltype_gating == "Tumor")
-avail_hla <- intersect(SIGNATURES$hla, markers_available)
+avail_hla <- intersect(cfg$signatures$hla, markers_available)
 immunogenicity_score <- score_by_patient(tumor_cells, avail_hla[1:min(2, length(avail_hla))]) %>%
   rename(Tumor_immunogenicity = score, n_tumor = n_cells)
 
 # 2d. Checkpoint ligand on tumor
-avail_ckpt <- intersect(SIGNATURES$checkpoint_ligand, markers_available)
+avail_ckpt <- intersect(cfg$signatures$checkpoint_ligand, markers_available)
 immune_evasion_score <- score_by_patient(tumor_cells, avail_ckpt) %>%
   rename(Tumor_immune_evasion = score)
 
 # 2e. Proliferation (Ki-67)
-KI67_MARKER <- intersect(SIGNATURES$ki67, markers_available)
+KI67_MARKER <- intersect(cfg$signatures$ki67, markers_available)
 if (length(KI67_MARKER) > 0) {
   ki67_tumor  <- score_by_patient(tumor_cells, KI67_MARKER) %>%
     rename(Ki67_tumor = score) %>% select(patient_id, Ki67_tumor)
@@ -106,7 +107,7 @@ if (length(KI67_MARKER) > 0) {
 }
 
 # 2f. Tumor antigens
-avail_ag <- intersect(SIGNATURES$tumor_antigens, markers_available)
+avail_ag <- intersect(cfg$signatures$tumor_antigens, markers_available)
 tumor_antigen_scores <- lapply(avail_ag, function(m) {
   score_by_patient(tumor_cells, m) %>% rename(!!m := score) %>% select(patient_id, !!m)
 })
@@ -136,7 +137,7 @@ score_table <- base_df %>%
   left_join(tumor_antigens, by = "patient_id") %>%
   left_join(immune_fraction, by = "patient_id")
 
-write_tsv(score_table, file.path(TAB_DIR, "07_functional_scores.tsv"))
+write_tsv(score_table, file.path(cfg$paths$tab, "07_functional_scores.tsv"))
 
 # ── 4. Immune vs Tumor ratio ─────────────────────────────────────────────────
 immune_summary <- comp_gating %>%
@@ -154,7 +155,7 @@ immune_ratio_wide <- immune_summary %>%
   pivot_wider(names_from = compartment, values_from = fraction, values_fill = 0) %>%
   mutate(immune_tumor_ratio = Immune / (Tumor + 0.001))
 
-write_tsv(immune_ratio_wide, file.path(TAB_DIR, "07_immune_tumor_ratio.tsv"))
+write_tsv(immune_ratio_wide, file.path(cfg$paths$tab, "07_immune_tumor_ratio.tsv"))
 
 # ── 5. Combined feature matrix (composition + scores) ────────────────────────
 # This is the key input for Step 08
@@ -172,7 +173,7 @@ ratio_df <- immune_ratio_wide %>%
 feat_combined <- merge(feat_combined, ratio_df, by = "row.names", all = TRUE) %>%
   tibble::column_to_rownames("Row.names")
 
-saveRDS(feat_combined, rds_path("patient_features"))
+saveRDS(feat_combined, rds_path(cfg, "patient_features"))
 
 message(sprintf("\nPatient feature matrix: %d patients x %d features",
                 nrow(feat_combined), ncol(feat_combined)))
@@ -187,7 +188,7 @@ score_mat <- feat_scores %>%
   as.matrix()
 colnames(score_mat) <- gsub("_", " ", colnames(score_mat))
 
-annot_row <- CLINICAL[, c("patient_id", "pfs_group", "pfs_months")] %>%
+annot_row <- cfg$clinical[, c("patient_id", "pfs_group", "pfs_months")] %>%
   tibble::column_to_rownames("patient_id")
 annot_row <- annot_row[rownames(score_mat), , drop = FALSE]
 
@@ -199,9 +200,9 @@ pheatmap(score_mat,
          cluster_rows = TRUE, cluster_cols = TRUE,
          clustering_method = "ward.D2",
          annotation_row = annot_row,
-         annotation_colors = list(pfs_group = PFS_GROUP_COLORS),
+         annotation_colors = list(pfs_group = cfg$colors$pfs_group),
          main = "Functional scores per patient (z-scored)",
-         filename = file.path(FIG_DIR, "stratification", "07_functional_scores_heatmap.pdf"),
+         filename = file.path(cfg$paths$fig, "stratification", "07_functional_scores_heatmap.pdf"),
          width = 13, height = 6)
 
 # ── 7. Barplot summary ───────────────────────────────────────────────────────
@@ -210,35 +211,35 @@ score_long <- score_table %>%
          Tumor_immunogenicity, Tumor_immune_evasion, Immune_fraction) %>%
   pivot_longer(-patient_id, names_to = "score", values_to = "value") %>%
   filter(!is.na(value)) %>%
-  left_join(CLINICAL[, c("patient_id", "pfs_group")], by = "patient_id")
+  left_join(cfg$clinical[, c("patient_id", "pfs_group")], by = "patient_id")
 
 p_scores <- ggplot(score_long, aes(x = reorder(patient_id, -value),
                                     y = value, fill = pfs_group)) +
   geom_col(color = "white", linewidth = 0.3) +
-  scale_fill_manual(values = PFS_GROUP_COLORS) +
+  scale_fill_manual(values = cfg$colors$pfs_group) +
   facet_wrap(~ score, scales = "free_y") +
   labs(x = "Patient", y = "Score", fill = "PFS group",
        title = "Functional immune scores per patient") +
   theme_hgg() +
   theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 7))
 
-save_plot(p_scores,
-          file.path(FIG_DIR, "stratification", "07_functional_scores_barplots.pdf"),
+save_plot(cfg, p_scores,
+          file.path(cfg$paths$fig, "stratification", "07_functional_scores_barplots.pdf"),
           width = 14, height = 10)
 
 # Immune/tumor ratio plot
 p_ratio <- ggplot(immune_ratio_wide %>%
-                    left_join(CLINICAL[, c("patient_id", "pfs_group", "pfs_months")], by = "patient_id"),
+                    left_join(cfg$clinical[, c("patient_id", "pfs_group", "pfs_months")], by = "patient_id"),
                   aes(x = reorder(patient_id, -pfs_months), y = immune_tumor_ratio, fill = pfs_group)) +
   geom_col() +
-  scale_fill_manual(values = PFS_GROUP_COLORS) +
+  scale_fill_manual(values = cfg$colors$pfs_group) +
   labs(x = "Patient (ordered by PFS)", y = "Immune/Tumor ratio",
        fill = "PFS group", title = "Immune vs Tumor ratio") +
   theme_hgg() +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
-save_plot(p_ratio,
-          file.path(FIG_DIR, "stratification", "07_immune_tumor_ratio.pdf"),
+save_plot(cfg, p_ratio,
+          file.path(cfg$paths$fig, "stratification", "07_immune_tumor_ratio.pdf"),
           width = 8, height = 5)
 
 message("\nStep 7 complete.")
