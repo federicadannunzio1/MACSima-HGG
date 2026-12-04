@@ -25,6 +25,12 @@ New patients: add their rows to the two files of `data/` and a colour in `config
 (without one, a fallback palette is used and a warning printed); their QC exclusions go in
 `config/qc_flags.yaml`.
 
+Gating tree as a table (one row per population, one column per marker: `+`, `-`, `o` = at least
+one of): `Rscript tools/gating_table.R export config/gating_tree.yaml gating_table.tsv` writes it,
+`Rscript tools/gating_table.R import gating_table.tsv config/gating_tree.yaml` writes the edited
+table back into the YAML (only the `tree:` section; it stops, and changes nothing, on any error).
+Rules of the table: header of `tools/gating_table.R`.
+
 | Step | Script | Reads | Writes | What it does |
 |---|---|---|---|---|
 | 00 | `00_harmonize_columns.R` | CSV headers (`cfg$csv_files`) | `00_harmonization.rds`; `00_column_mapping.tsv`, `00_shared_markers.tsv` | Strips the "Biomarker Exp" suffix and clone names, applies name corrections, keeps the markers shared by all ROIs |
