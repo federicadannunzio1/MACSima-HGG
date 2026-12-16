@@ -101,6 +101,24 @@ immune_fallback:
   max_na_fraction: 0.30
   proxy_any: [CD3, CD68, CD56]
 
+# Populations the steps read by name (06, 07, 07b). The code reads them only from here: if a
+# population is renamed (e.g. in the lab's gating table), change it here too.
+# read_gating_tree() stops if a node or a label below is not in the tree.
+roles:
+  nodes:
+    immune: immune                   # all immune labels (07, 07b)
+    cd8: T_CD8                       # CD8 T cells (07, 07b; 06 exhaustion sensitivity)
+    cd8_exhausted: T_CD8_exhausted   # its gate = the exhaustion receptors (06)
+    cd4_nonreg: T_CD4_nonreg         # FoxP3- CD4 T cells (06 exhaustion sensitivity)
+    cd4_exhausted: T_CD4_exhausted   # its gate = the exhaustion receptors (06)
+    myeloid: myeloid                 # myeloid cells; minus neutrophils in 07, 07b
+    neutrophil: Neutrophil
+    stromal: CD31neg_CD34neg         # stromal = its labels minus tumour and unclassified (07)
+  labels:
+    tumor: Tumor                     # tumour cells (07, 07b)
+    endothelial: Endothelial         # 07 compartments
+    unclassified_nonimmune: Unclassified_nonimmune   # 07: not stromal
+
 tree:
   - id: immune
     png: immune_cells

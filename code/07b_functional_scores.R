@@ -22,6 +22,7 @@ source(file.path(getwd(), "code/utils/plot_utils.R"))
 source(file.path(getwd(), "code/utils/gating_tree.R"))
 source(file.path(getwd(), "R/scores.R"))
 GATING <- read_gating_tree(file.path(getwd(), "config/gating_tree.yaml"))
+RN <- GATING$roles$nodes; RL <- GATING$roles$labels   # population names (`roles` of the YAML)
 
 library(Seurat)
 library(ggplot2)
@@ -65,7 +66,7 @@ avail_exhaust <- intersect(EXHAUSTION_MARKERS, markers_available)
 message(sprintf("Exhaustion markers disponibili: %s", paste(avail_exhaust, collapse = ", ")))
 
 t_cd8_cells <- mfi_df %>%
-  filter(celltype_gating %in% gating_labels_under(GATING, "T_CD8"))
+  filter(celltype_gating %in% gating_labels_under(GATING, RN$cd8))
 
 exhaust_score <- score_by_patient(t_cd8_cells, avail_exhaust) %>%
   rename(T_CD8_exhaustion = score, n_TCD8 = n_cells)
@@ -77,8 +78,8 @@ avail_m1 <- intersect(M1_MARKERS, markers_available)
 avail_m2 <- intersect(M2_MARKERS, markers_available)
 
 myeloid_cells <- mfi_df %>%
-  filter(celltype_gating %in% setdiff(gating_labels_under(GATING, "myeloid"),
-                                      gating_labels_under(GATING, "Neutrophil")))
+  filter(celltype_gating %in% setdiff(gating_labels_under(GATING, RN$myeloid),
+                                      gating_labels_under(GATING, RN$neutrophil)))
 
 m1_score <- score_by_patient(myeloid_cells, avail_m1) %>%
   rename(M1_score = score, n_myeloid = n_cells)
@@ -98,7 +99,7 @@ avail_hla <- intersect(IMMUNO_MARKERS, markers_available)
 avail_hla_simple <- avail_hla[1:min(2, length(avail_hla))]
 
 tumor_cells <- mfi_df %>%
-  filter(celltype_gating == "Tumor" | startsWith(as.character(celltype), "Tumor"))
+  filter(celltype_gating == RL$tumor | startsWith(as.character(celltype), "Tumor"))   # celltype: manual 05b labels
 
 immunogenicity_score <- score_by_patient(tumor_cells, avail_hla_simple) %>%
   rename(Tumor_immunogenicity = score, n_tumor = n_cells)
@@ -147,7 +148,7 @@ if (length(tumor_antigen_scores) > 0) {
 
 # ── 7. Immune infiltration density ───────────────────────────────────────────
 immune_fraction <- mfi_df %>%
-  mutate(is_immune = celltype_gating %in% gating_labels_under(GATING, "immune")) %>%
+  mutate(is_immune = celltype_gating %in% gating_labels_under(GATING, RN$immune)) %>%
   group_by(patient_id) %>%
   summarise(Immune_fraction = mean(is_immune, na.rm = TRUE), .groups = "drop")
 

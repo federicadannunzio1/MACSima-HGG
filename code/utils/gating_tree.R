@@ -3,6 +3,11 @@
 # =============================================================================
 
 GATE_KEYS <- c("pos", "neg", "any", "rest")
+# Keys of `roles:` that steps 06, 07 and 07b read (names of populations, never written in the code)
+ROLE_KEYS <- list(
+  nodes  = c("immune", "cd8", "cd8_exhausted", "cd4_nonreg", "cd4_exhausted", "myeloid", "neutrophil", "stromal"),
+  labels = c("tumor", "endothelial", "unclassified_nonimmune")
+)
 
 # Read the gating tree (config/gating_tree.yaml; `gt` below, not the pipeline `cfg`) and check that it is well formed. Stops on any error.
 read_gating_tree <- function(path = file.path(getwd(), "config/gating_tree.yaml")) {
@@ -21,6 +26,21 @@ read_gating_tree <- function(path = file.path(getwd(), "config/gating_tree.yaml"
   if (length(miss)) errs <- c(errs, paste("label without colour in `labels`:", miss))
   bad <- nodes$id[nodes$gate == ""]
   if (length(bad)) errs <- c(errs, paste("node without gate:", bad))
+  # roles: every name the steps read must be in the tree (a renamed population stops here)
+  for (k in setdiff(ROLE_KEYS$nodes, names(gt$roles$nodes))) errs <- c(errs, paste("roles: nodes:", k, "missing"))
+  for (k in setdiff(ROLE_KEYS$labels, names(gt$roles$labels))) errs <- c(errs, paste("roles: labels:", k, "missing"))
+  for (k in names(gt$roles$nodes)) if (!gt$roles$nodes[[k]] %in% nodes$id) {
+    errs <- c(errs, sprintf("roles: nodes: %s = %s is not a node of the tree", k, gt$roles$nodes[[k]]))
+  }
+  for (k in names(gt$roles$labels)) if (!gt$roles$labels[[k]] %in% labs) {
+    errs <- c(errs, sprintf("roles: labels: %s = %s is not a label of the tree", k, gt$roles$labels[[k]]))
+  }
+  if (!is.null(gt$immune_fallback) && !gt$immune_fallback$node %in% nodes$id) {
+    errs <- c(errs, paste("immune_fallback: node", gt$immune_fallback$node, "is not a node of the tree"))
+  }
+  for (a in gt$annotations) if (!any(grepl(a$labels_regex, labs))) {
+    errs <- c(errs, sprintf("annotation %s: labels_regex %s matches no label", a$column, a$labels_regex))
+  }
   if (length(errs)) stop("config/gating_tree.yaml:\n  ", paste(errs, collapse = "\n  "))
   gt
 }

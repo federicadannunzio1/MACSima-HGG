@@ -66,16 +66,9 @@ check(grepl("no marker and rest empty", bad(function(t) { t$CD45[t$id == "immune
       "error: row without gate")
 check(grepl("label without colour", bad(function(t) { t$label[t$id == "NKT"] <- "NKT_new"; t })),
       "error: new label without a colour in `labels:`")
-check(grepl("used by the pipeline missing.*: T_CD8$", bad(function(t) { t$parent[t$parent == "T_CD8"] <- "T_CD8x"; t$id[t$id == "T_CD8"] <- "T_CD8x"; t })),
-      "error: node id read by the code renamed")
+check(grepl("roles: nodes: cd8 = T_CD8 is not a node", bad(function(t) { t$parent[t$parent == "T_CD8"] <- "T_CD8x"; t$id[t$id == "T_CD8"] <- "T_CD8x"; t })),
+      "error: node read by the steps renamed (`roles` not updated)")
 check(identical(readLines(yml), l1), "a failed import leaves the YAML unchanged")
-
-# 4. CODE_NODE_IDS covers every node id the code passes to gating_labels_under().
-src  <- unlist(lapply(list.files(c("code", "R"), pattern = "\\.R$", recursive = TRUE, full.names = TRUE), readLines))
-used <- unique(unlist(regmatches(src, gregexpr('gating_labels_under\\(GATING, "[^"]+"', src))))
-used <- sub('.*"([^"]+)"$', "\\1", used)
-check(length(used) > 0 && all(used %in% CODE_NODE_IDS), "CODE_NODE_IDS covers the ids read by the code",
-      setdiff(used, CODE_NODE_IDS))
 
 if (n_fail) { cat(n_fail, "check(s) failed\n"); quit(status = 1) }
 cat("all gating table checks passed\n")

@@ -106,5 +106,21 @@ write_gating_mermaid(gt, tmp)
 check(identical(readLines(tmp), readLines("docs/gating_tree.md")), "docs/gating_tree.md up to date",
       "regenerate: Rscript -e 'source(\"code/utils/gating_tree.R\"); write_gating_mermaid(read_gating_tree(), \"docs/gating_tree.md\")'")
 
+# 5. Population names: steps 06, 07, 07b read them from `roles`, never as literals; and
+#    read_gating_tree() stops when a role names a population that is not in the tree.
+src <- unlist(lapply(c("code/06_gating.R", "code/07_patient_features.R", "code/07b_functional_scores.R"), readLines))
+lit <- grep('gating_labels_under\\([^,]+, *"|celltype_gating *(==|%in%) *c?\\(?"', src, value = TRUE)
+check(length(lit) == 0, "steps 06, 07, 07b: no population name written in the code", trimws(lit))
+check(setequal(names(gt$roles$nodes), ROLE_KEYS$nodes) && setequal(names(gt$roles$labels), ROLE_KEYS$labels),
+      "roles: the keys the steps read")
+tmp_yaml <- tempfile(fileext = ".yaml")
+y <- readLines("config/gating_tree.yaml")
+writeLines(sub("^    tumor: Tumor ", "    tumor: Tumour ", y), tmp_yaml)
+msg <- tryCatch({ read_gating_tree(tmp_yaml); "" }, error = function(e) conditionMessage(e))
+check(grepl("roles: labels: tumor = Tumour is not a label", msg), "roles: a renamed label stops read_gating_tree()", msg)
+writeLines(y[!grepl("^    stromal: ", y)], tmp_yaml)
+msg <- tryCatch({ read_gating_tree(tmp_yaml); "" }, error = function(e) conditionMessage(e))
+check(grepl("roles: nodes: stromal missing", msg), "roles: a missing key stops read_gating_tree()", msg)
+
 if (n_fail > 0) quit(status = 1)
 cat("all tests passed\n")
