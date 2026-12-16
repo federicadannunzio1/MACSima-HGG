@@ -244,7 +244,8 @@ message(sprintf("  T cells: %d total, %d activated (HLA-DR+), %d proliferating (
 # (diagram, decision 0006; kept by the owner on 26/11 until the thresholds are validated).
 # Same cells, % with all / >= 2 / >= 1 of them, per patient (NA = flagged = negative, as the tree).
 gn <- gating_nodes(GATING)
-exh_sets <- list(T_CD8 = c("T_CD8", "T_CD8_exhausted"), T_CD4_FoxP3neg = c("T_CD4_nonreg", "T_CD4_exhausted"))
+RN <- GATING$roles$nodes   # population names from config/gating_tree.yaml (`roles`)
+exh_sets <- list(T_CD8 = c(RN$cd8, RN$cd8_exhausted), T_CD4_FoxP3neg = c(RN$cd4_nonreg, RN$cd4_exhausted))
 exh_tab <- do.call(rbind, lapply(names(exh_sets), function(pop) {
   ids  <- exh_sets[[pop]]
   rec  <- strsplit(gn$markers[gn$id == ids[2]], ",")[[1]]

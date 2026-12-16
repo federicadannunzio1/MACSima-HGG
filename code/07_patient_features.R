@@ -62,10 +62,11 @@ feat_composition <- comp_gating %>%
 EXHAUST_MARKERS <- intersect(cfg$signatures$exhaustion, markers_available)
 # Label groups from the gating tree (config/gating_tree.yaml), not hand-written lists
 GATING    <- read_gating_tree(file.path(getwd(), "config/gating_tree.yaml"))
-cd8_ct    <- gating_labels_under(GATING, "T_CD8")
-myeloid_ct <- setdiff(gating_labels_under(GATING, "myeloid"), gating_labels_under(GATING, "Neutrophil"))
-immune_ct <- gating_labels_under(GATING, "immune")
-stromal_ct <- setdiff(gating_labels_under(GATING, "CD31neg_CD34neg"), c("Tumor", "Unclassified_nonimmune"))
+RN <- GATING$roles$nodes; RL <- GATING$roles$labels   # population names (`roles` of the YAML)
+cd8_ct    <- gating_labels_under(GATING, RN$cd8)
+myeloid_ct <- setdiff(gating_labels_under(GATING, RN$myeloid), gating_labels_under(GATING, RN$neutrophil))
+immune_ct <- gating_labels_under(GATING, RN$immune)
+stromal_ct <- setdiff(gating_labels_under(GATING, RN$stromal), c(RL$tumor, RL$unclassified_nonimmune))
 
 t_cd8_cells <- mfi_df %>% filter(celltype_gating %in% cd8_ct)
 exhaust_score <- score_by_patient(t_cd8_cells, EXHAUST_MARKERS) %>%
@@ -83,7 +84,7 @@ myeloid_score <- m1_score %>%
   mutate(M2_M1_ratio = M2_score / (M1_score + 0.01))
 
 # 2c. Tumor immunogenicity (HLA on tumor cells)
-tumor_cells <- mfi_df %>% filter(celltype_gating == "Tumor")
+tumor_cells <- mfi_df %>% filter(celltype_gating == RL$tumor)
 avail_hla <- intersect(cfg$signatures$hla, markers_available)
 immunogenicity_score <- score_by_patient(tumor_cells, avail_hla[1:min(2, length(avail_hla))]) %>%
   rename(Tumor_immunogenicity = score, n_tumor = n_cells)
@@ -143,8 +144,8 @@ write_tsv(score_table, file.path(cfg$paths$tab, "07_functional_scores.tsv"))
 immune_summary <- comp_gating %>%
   mutate(compartment = case_when(
     celltype_gating %in% immune_ct ~ "Immune",
-    celltype_gating == "Tumor"       ~ "Tumor",
-    celltype_gating == "Endothelial" ~ "Endothelial",
+    celltype_gating == RL$tumor       ~ "Tumor",
+    celltype_gating == RL$endothelial ~ "Endothelial",
     celltype_gating %in% stromal_ct  ~ "Stromal",
     TRUE                              ~ "Unclassified"
   )) %>%

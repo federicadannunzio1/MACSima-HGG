@@ -24,6 +24,7 @@
 #   deviation_reason    why
 # Rows with the same parent are applied in the order written: where they overlap, the later one wins.
 # A marker column that is not in `markers:` stops the import: add it there first, with its feature name.
+# A renamed population that steps 06-07b read (`roles:` of the YAML) stops the import: update `roles:` too.
 # Import replaces only the `tree:` section (its comments are lost); every other section is kept.
 # =============================================================================
 
@@ -32,9 +33,6 @@ source("code/utils/gating_tree.R")
 TABLE_FIXED <- c("id", "parent", "label", "png", "rest")
 TABLE_TAIL  <- c("mfi", "deviation_diagram", "deviation_reason")
 SYMBOL      <- c(pos = "+", neg = "-", any = "o")
-# Node ids the steps read by name (gating_labels_under() in 06, 07 and 07b); tests/test_gating_table.R
-# checks that this list covers every id written in the code. Plus `immune_fallback: node` of the YAML.
-CODE_NODE_IDS <- c("immune", "T_CD8", "myeloid", "Neutrophil", "CD31neg_CD34neg")
 
 # Tree -> data frame (one row per node, depth-first, siblings in order).
 gating_tree_to_table <- function(gt) {
@@ -138,10 +136,7 @@ import_gating_table <- function(table_path, yaml_path) {
   out <- c(lines[seq_len(start - 1)], block, lines[seq_along(lines) > end])
   tmp <- tempfile(fileext = ".yaml")
   writeLines(out, tmp)
-  gt_new <- read_gating_tree(tmp)  # stops if the new tree is not valid (labels, markers, ids)
-  miss <- setdiff(c(CODE_NODE_IDS, gt$immune_fallback$node), gating_nodes(gt_new)$id)
-  if (length(miss)) stop("gating table: node id used by the pipeline missing (keep it or change the code): ",
-                         paste(miss, collapse = ", "))
+  read_gating_tree(tmp)   # stops if the new tree is not valid (labels, markers, ids, and the `roles` the steps read)
   invisible(file.copy(tmp, yaml_path, overwrite = TRUE))
   invisible(tree)
 }

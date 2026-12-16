@@ -30,6 +30,10 @@ one of): `Rscript tools/gating_table.R export config/gating_tree.yaml gating_tab
 `Rscript tools/gating_table.R import gating_table.tsv config/gating_tree.yaml` writes the edited
 table back into the YAML (only the `tree:` section; it stops, and changes nothing, on any error).
 Rules of the table: header of `tools/gating_table.R`.
+Steps 06, 07 and 07b read the populations they need (immune, CD8 T, exhausted, myeloid,
+neutrophils, stromal, tumour, endothelial) from the `roles:` section of `config/gating_tree.yaml`, never
+by a name written in the code: if a population is renamed, change it in `roles:` too.
+`read_gating_tree()` stops if a role names a population that is not in the tree.
 
 | Step | Script | Reads | Writes | What it does |
 |---|---|---|---|---|
